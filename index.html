@@ -3,8 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منصة محاسبة الديليفري | للسائقين ومكاتب التوصيل</title>
+    <title>محاسبة الديليفري | للسائقين ومكاتب التوصيل</title>
+    <!-- ربط ملف تعريف التطبيق PWA -->
+    <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icon-512.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -15,411 +20,125 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen">
-    <!-- Top Navbar -->
-    <nav class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-white/10 text-white">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center">
-                    <i class="fa-solid fa-motorcycle text-base"></i>
-                </div>
-                <div>
-                    <span class="font-black text-sm sm:text-base block leading-tight">محاسبة الديليفري</span>
-                    <span class="text-[10px] text-slate-400 block">Rider &amp; Fleet SaaS</span>
-                </div>
-            </div>
-
-            <div class="hidden md:flex items-center gap-6 text-xs font-bold text-slate-300">
-                <a href="#editions" class="hover:text-white transition">النسخ المتوفرة</a>
-                <a href="#pricing" class="hover:text-white transition">الباقات والأسعار</a>
-                <a href="#faq" class="hover:text-white transition">الأسئلة الشائعة</a>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="openOwnerLicenseHub()" class="text-xs font-bold bg-white/10 hover:bg-white/20 text-slate-200 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-key text-amber-400"></i>
-                    <span class="hidden sm:inline">لوحة التفعيل</span>
-                </button>
-                <a href="#pricing" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
-                    اشترك الآن
-                </a>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <header class="bg-gradient-to-b from-slate-950 via-slate-900 to-slate-800 text-white pt-10 pb-14 px-4">
-        <div class="max-w-4xl mx-auto text-center space-y-5">
-            <div class="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold px-3.5 py-1.5 rounded-full">
-                <i class="fa-solid fa-bolt"></i>
-                <span>نظّم كاش التوصيل، العُهد، والأرباح في ثوانٍ معدودة</span>
-            </div>
-
-            <h1 class="text-2xl sm:text-4xl font-black leading-snug">
-                وداعاً لضياع الكاش وحسابات الورقة والقلم في <span class="text-emerald-400">شغل الديليفري</span>
-            </h1>
-
-            <p class="text-xs sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                نظام محاسبي متكامل بنسختين متخصصتين: نسخة سريعة بيد واحدة <strong>لسائقي الدراجات</strong>، ونسخة متكاملة <strong>لشركات ومكاتب التوصيل</strong> لتصفية السائقين والمطاعم.
-            </p>
-
-            <!-- WhatsApp Contact Config Bar (Customizable by Owner) -->
-            <div class="max-w-md mx-auto bg-white/5 border border-white/10 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-                <span class="text-slate-300 font-bold">رقم واتساب استقبال الاشتراكات:</span>
-                <div class="flex items-center gap-1.5 w-full sm:w-auto">
-                    <input type="tel" id="ownerWhatsappInput" placeholder="مثال: 970599000000" oninput="saveOwnerWhatsapp(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono text-emerald-300 focus:outline-none focus:border-emerald-400 w-full sm:w-40 text-left" dir="ltr">
-                </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <a href="#pricing" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm px-6 py-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 transition flex items-center gap-2">
-                    <i class="fa-solid fa-crown"></i>
-                    <span>استعرض الباقات وابدأ تجربتك المجانية</span>
-                </a>
-                <a href="#editions" class="bg-white/10 hover:bg-white/15 border border-white/15 text-white font-extrabold text-xs sm:text-sm px-5 py-3.5 rounded-2xl transition">
-                    قارن بين النسختين
-                </a>
-            </div>
-        </div>
-    </header>
-
-    <!-- Editions Comparison Section -->
-    <section id="editions" class="max-w-5xl mx-auto px-4 py-12 space-y-6">
-        <div class="text-center space-y-1.5">
-            <h2 class="text-xl sm:text-2xl font-black text-slate-900">نسختان مصممتان لطبيعة عملك</h2>
-            <p class="text-xs sm:text-sm text-slate-500">اختر النسخة المناسبة سواء كنت تعمل بشكل حر على دراجتك أو تدير فريقاً من السائقين</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- Card 1: Rider Edition -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/90 flex flex-col justify-between space-y-5">
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <span class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl">
-                            <i class="fa-solid fa-motorcycle"></i>
-                        </span>
-                        <span class="text-xs font-extrabold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full">Rider Edition</span>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col justify-between">
+    <div>
+        <!-- Top Navbar -->
+        <nav class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-white/10 text-white">
+            <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-motorcycle text-base"></i>
                     </div>
                     <div>
-                        <h3 class="text-lg font-black text-slate-900">نسخة سائقي الدراجات</h3>
-                        <p class="text-xs text-slate-500 mt-1">مصممة للسائق الفردي الذي يعمل مع تطبيقات التوصيل أو المطاعم ويريد ضبط كاش جيبه وصافي ربحه اليومي.</p>
+                        <span class="font-black text-sm sm:text-base block leading-tight">محاسبة الديليفري</span>
+                        <span class="text-[10px] text-slate-400 block">PWA • Rider &amp; Fleet</span>
                     </div>
-                    <ul class="space-y-2.5 text-xs font-semibold text-slate-700">
-                        <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>حساب الرصيد الافتتاحي والكاش المتوقع نهاية اليوم بدقة</span></li>
-                        <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>فصل طلبات الكاش عن الأونلاين لكل شركة توصيل</span></li>
-                        <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>متتبع عداد الدراجة وتنبيه موعد تغيير الزيت القادم</span></li>
-                        <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>تقارير شهرية كاملة + نسخة احتياطية بضغطة زر</span></li>
-                    </ul>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <a href="delivery-finance-app.html" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-2xl text-xs transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-play"></i>
-                        <span>جرّبها مجاناً</span>
-                    </a>
-                    <button type="button" onclick="orderPlanWhatsApp('نسخة سائقي الدراجات - Rider Pro (5$ شهرياً)')" class="bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-3 rounded-2xl text-xs transition flex items-center justify-center gap-1.5">
-                        <i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i>
-                        <span>اطلب الاشتراك</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Card 2: Fleet Edition -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border-2 border-indigo-600 flex flex-col justify-between space-y-5 relative">
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <span class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl">
-                            <i class="fa-solid fa-building-shield"></i>
-                        </span>
-                        <span class="text-xs font-extrabold bg-indigo-600 text-white px-3 py-1 rounded-full">Fleet Edition • للشركات</span>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-black text-slate-900">نسخة الشركات ومكاتب التوصيل</h3>
-                        <p class="text-xs text-slate-500 mt-1">لوحة إدارة متكاملة لأصحاب مكاتب التوصيل والمطاعم لتوزيع الطلبات وتصفية العُهد النقدية مع كل سائق.</p>
-                    </div>
-                    <ul class="space-y-2.5 text-xs font-semibold text-slate-700">
-                        <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-indigo-600"></i><span>توزيع تلقائي لأجرة التوصيل بين السائق والمكتب حسب النسبة</span></li>
-                        <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-indigo-600"></i><span>تصفية العُهد والكاش نهاية اليوم لكل سائق على حدة</span></li>
-                        <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-indigo-600"></i><span>كشف حساب يومي مستقل لكل مطعم أو متجر متعاقد</span></li>
-                        <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-indigo-600"></i><span>حساب صافي ربح المكتب بعد خصم المصاريف التشغيلية</span></li>
-                    </ul>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <a href="company-fleet-app.html" class="bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-3 rounded-2xl text-xs transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-play text-indigo-300"></i>
-                        <span>جرّبها مجاناً</span>
-                    </a>
-                    <button type="button" onclick="orderPlanWhatsApp('نسخة الشركات ومكاتب التوصيل - Fleet Edition')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-3 rounded-2xl text-xs transition flex items-center justify-center gap-1.5">
-                        <i class="fa-brands fa-whatsapp text-sm"></i>
-                        <span>اطلب الاشتراك</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Pricing Plans Section -->
-    <section id="pricing" class="bg-slate-900 text-white py-14 px-4">
-        <div class="max-w-5xl mx-auto space-y-8">
-            <div class="text-center space-y-1.5">
-                <span class="text-xs font-extrabold text-emerald-400 bg-emerald-500/10 border border-emerald-400/20 px-3 py-1 rounded-full">خطط الاشتراك الشهرية والسنوية</span>
-                <h2 class="text-xl sm:text-3xl font-black">باقات واضحة تناسب حجم عملك</h2>
-                <p class="text-xs sm:text-sm text-slate-400">ابدأ بفترة تجريبية مجانية ثم فعّل باقتك بكود تفعيل فوري عبر واتساب</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
-                <!-- Rider Monthly -->
-                <div class="bg-white/5 border border-white/10 rounded-3xl p-5 flex flex-col justify-between space-y-4">
-                    <div class="space-y-2">
-                        <span class="text-emerald-400 font-extrabold">سائق دراجة • Rider Pro</span>
-                        <h3 class="text-base font-black text-white">الباقة الشهرية</h3>
-                        <div class="text-2xl font-black text-white pt-1">5$ <span class="text-xs font-semibold text-slate-400">/ شهر</span></div>
-                        <ul class="space-y-2 text-slate-300 pt-2">
-                            <li>• طلبات وشركات غير محدودة</li>
-                            <li>• تتبع عداد الزيت والصيانة</li>
-                            <li>• تقارير شهرية ونسخ احتياطي</li>
-                        </ul>
-                    </div>
-                    <button type="button" onclick="orderPlanWhatsApp('Rider Pro الشهري (5$/شهر)')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl transition">
-                        اشترك الآن
-                    </button>
                 </div>
 
-                <!-- Fleet Starter -->
-                <div class="bg-white/5 border border-white/10 rounded-3xl p-5 flex flex-col justify-between space-y-4">
-                    <div class="space-y-2">
-                        <span class="text-indigo-300 font-extrabold">مكاتب التوصيل • Fleet</span>
-                        <h3 class="text-base font-black text-white">باقة البداية</h3>
-                        <div class="text-2xl font-black text-white pt-1">19$ <span class="text-xs font-semibold text-slate-400">/ شهر</span></div>
-                        <ul class="space-y-2 text-slate-300 pt-2">
-                            <li>• إدارة حتى 5 سائقين</li>
-                            <li>• تصفية عُهد وكاش السائقين</li>
-                            <li>• كشف حساب المطاعم</li>
-                        </ul>
-                    </div>
-                    <button type="button" onclick="orderPlanWhatsApp('Fleet باقة البداية - حتى 5 سائقين (19$/شهر)')" class="w-full bg-white/15 hover:bg-white/25 text-white font-extrabold py-2.5 rounded-xl transition">
-                        اطلب الباقة
-                    </button>
-                </div>
-
-                <!-- Fleet Growth -->
-                <div class="bg-indigo-600 border-2 border-indigo-400 rounded-3xl p-5 flex flex-col justify-between space-y-4 shadow-xl shadow-indigo-950/50">
-                    <div class="space-y-2">
-                        <span class="bg-white/20 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full">الأكثر طلباً للشركات</span>
-                        <h3 class="text-base font-black text-white">باقة النمو</h3>
-                        <div class="text-2xl font-black text-white pt-1">49$ <span class="text-xs font-semibold text-indigo-100">/ شهر</span></div>
-                        <ul class="space-y-2 text-indigo-50 pt-2">
-                            <li>• إدارة حتى 15 سائقاً</li>
-                            <li>• توزيع عمولات السائق والمكتب</li>
-                            <li>• دعم فني وأولوية تفعيل</li>
-                        </ul>
-                    </div>
-                    <button type="button" onclick="orderPlanWhatsApp('Fleet باقة النمو - حتى 15 سائقاً (49$/شهر)')" class="w-full bg-white hover:bg-indigo-50 text-indigo-950 font-black py-2.5 rounded-xl transition">
-                        اشترك في باقة النمو
-                    </button>
-                </div>
-
-                <!-- Fleet Enterprise -->
-                <div class="bg-white/5 border border-white/10 rounded-3xl p-5 flex flex-col justify-between space-y-4">
-                    <div class="space-y-2">
-                        <span class="text-amber-300 font-extrabold">الشركات الكبرى • Fleet</span>
-                        <h3 class="text-base font-black text-white">باقة المؤسسات</h3>
-                        <div class="text-2xl font-black text-white pt-1">99$ <span class="text-xs font-semibold text-slate-400">/ شهر</span></div>
-                        <ul class="space-y-2 text-slate-300 pt-2">
-                            <li>• عدد غير محدود من السائقين</li>
-                            <li>• تقارير شاملة ومتعددة الفروع</li>
-                            <li>• إمكانية التخصيص بالعلامة التجارية</li>
-                        </ul>
-                    </div>
-                    <button type="button" onclick="orderPlanWhatsApp('Fleet باقة المؤسسات - سائقون بلا حدود (99$/شهر)')" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-2.5 rounded-xl transition">
-                        تواصل للاشتراك
-                    </button>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- FAQ Section -->
-    <section id="faq" class="max-w-3xl mx-auto px-4 py-12 space-y-4">
-        <h2 class="text-xl font-black text-center text-slate-900">الأسئلة الشائعة</h2>
-        <div class="space-y-2.5 text-xs">
-            <details class="bg-white border border-slate-200 rounded-2xl p-4" open>
-                <summary class="font-extrabold text-slate-900 cursor-pointer">كيف يتم تفعيل الاشتراك بعد الدفع؟</summary>
-                <p class="text-slate-600 mt-2 leading-relaxed">بمجرد إرسال معرّف الجهاز الخاص بك عبر واتساب وإتمام التحويل، نرسل لك كود تفعيل فوري تدخله داخل التطبيق ليتم فتح جميع المزايا فوراً.</p>
-            </details>
-            <details class="bg-white border border-slate-200 rounded-2xl p-4">
-                <summary class="font-extrabold text-slate-900 cursor-pointer">هل يعمل التطبيق بدون إنترنت؟</summary>
-                <p class="text-slate-600 mt-2 leading-relaxed">نعم، التطبيق مصمم بتقنية PWA ويعمل بكفاءة عالية لحفظ الطلبات والمشتريات حتى عند ضعف الإنترنت، مع إمكانية أخذ نسخة احتياطية في أي وقت.</p>
-            </details>
-            <details class="bg-white border border-slate-200 rounded-2xl p-4">
-                <summary class="font-extrabold text-slate-900 cursor-pointer">هل يمكن ترقية باقة الشركة لاحقاً عند زيادة السائقين؟</summary>
-                <p class="text-slate-600 mt-2 leading-relaxed">بكل تأكيد، يمكنك الترقية من باقة البداية إلى باقة النمو أو المؤسسات في أي وقت دون فقدان أي بيانات مسجلة.</p>
-            </details>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="bg-slate-950 text-slate-400 text-center py-6 px-4 text-xs">
-        <p class="font-bold text-slate-300">منصة محاسبة الديليفري • Rider &amp; Fleet Edition</p>
-        <p class="mt-1 text-[11px]">جميع الحقوق محفوظة © 2026</p>
-    </footer>
-
-    <!-- Unified Owner License Generator Modal (للمالك لتوليد أكواد السائقين والشركات من مكان واحد) -->
-    <div id="ownerLicenseHubModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 text-right">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <div class="flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                        <i class="fa-solid fa-key"></i>
-                    </span>
-                    <div>
-                        <h3 class="font-extrabold text-sm text-slate-900">مولّد أكواد التفعيل الموحد (للمالك)</h3>
-                        <p class="text-[11px] text-slate-500">إصدار أكواد السائقين (RDR) والشركات (FLT)</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeOwnerLicenseHub()" class="text-slate-400 hover:text-slate-600">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <div class="space-y-3 text-xs">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">1. نوع النسخة:</label>
-                    <select id="hubEditionType" onchange="updateHubPlanOptions()" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 font-extrabold text-slate-800">
-                        <option value="RIDER">نسخة سائقي الدراجات (RDR-...)</option>
-                        <option value="FLEET">نسخة الشركات ومكاتب التوصيل (FLT-...)</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">2. معرّف جهاز المشترك:</label>
-                    <input type="text" id="hubDeviceIdInput" placeholder="مثال: RDR-AB12CD أو FLT-XY89ZW" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 font-mono font-extrabold uppercase">
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">3. الباقة / المدة:</label>
-                    <select id="hubPlanValueSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 font-bold text-slate-800"></select>
-                </div>
-
-                <button type="button" onclick="generateUnifiedLicenseCode()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-3 rounded-xl text-xs">
-                    توليد كود التفعيل الجاهز للإرسال
-                </button>
-
-                <div id="hubResultBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
-                    <span class="text-[11px] font-bold text-emerald-800 block">كود التفعيل الناتج:</span>
-                    <div id="hubGeneratedCodeText" class="font-mono text-base font-black text-emerald-950 select-all"></div>
-                    <button type="button" onclick="sendGeneratedCodeViaWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                        <i class="fa-brands fa-whatsapp"></i>
-                        <span>إرسال الكود للمشترك عبر واتساب</span>
-                    </button>
+                    <a href="delivery-finance-app.html" class="text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3.5 py-2 rounded-xl transition">
+                        نسخة السائقين
+                    </a>
+                    <a href="company-fleet-app.html" class="text-xs font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl transition">
+                        نسخة الشركات
+                    </a>
                 </div>
             </div>
-        </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <header class="bg-gradient-to-b from-slate-950 via-slate-900 to-slate-800 text-white py-12 px-4">
+            <div class="max-w-4xl mx-auto text-center space-y-5">
+                <div class="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold px-3.5 py-1.5 rounded-full">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>جاهز للنشر عبر GitHub Pages وتوليد حزم المتاجر</span>
+                </div>
+
+                <h1 class="text-2xl sm:text-4xl font-black leading-snug">
+                    نظام محاسبة الديليفري <span class="text-emerald-400">اليومي والشهري</span>
+                </h1>
+
+                <p class="text-xs sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                    واجهة رئيسية مربوطة بملف <code class="text-emerald-300">manifest.json</code> و<code class="text-emerald-300">sw.js</code> للعمل السريع والتخزين المؤقت، مع وصول مباشر لنسخة السائقين ونسخة الشركات.
+                </p>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <a href="delivery-finance-app.html" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm px-6 py-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 transition flex items-center gap-2">
+                        <i class="fa-solid fa-motorcycle"></i>
+                        <span>الدخول إلى حساب السائق اليومي</span>
+                    </a>
+                    <a href="company-fleet-app.html" class="bg-white/10 hover:bg-white/15 border border-white/15 text-white font-extrabold text-xs sm:text-sm px-6 py-3.5 rounded-2xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-building-shield"></i>
+                        <span>الدخول إلى إدارة الشركات والمكاتب</span>
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- PWA & Quick Access Cards -->
+        <section class="max-w-5xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-2">
+                <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-file-code"></i>
+                </span>
+                <h2 class="font-black text-sm text-slate-900">ملف التعريف (manifest.json)</h2>
+                <p class="text-slate-600 leading-relaxed">مربوط في رأس الصفحة لتعريف اسم التطبيق، الأيقونة <code dir="ltr">icon-512.png</code>، واتجاه العرض العربي <code dir="ltr">rtl</code>.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-2">
+                <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-gears"></i>
+                </span>
+                <h2 class="font-black text-sm text-slate-900">عامل الخدمة (sw.js)</h2>
+                <p class="text-slate-600 leading-relaxed">مسجّل تلقائياً لتوفير التخزين المؤقت وتحسين سرعة الفتح حتى عند ضعف أو انقطاع الاتصال.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-2">
+                <span class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </span>
+                <h2 class="font-black text-sm text-slate-900">جاهز لحزم الأندرويد وiOS</h2>
+                <p class="text-slate-600 leading-relaxed">بعد رفعه على GitHub Pages، يمكنك فحص الرابط مباشرة في PWABuilder لتوليد حزم المتاجر.</p>
+            </div>
+        </section>
     </div>
 
-    <div id="landingToast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-xl z-50 hidden"></div>
+    <footer class="bg-slate-950 text-slate-400 text-center py-5 px-4 text-xs">
+        <p class="font-bold text-slate-300">محاسبة الديليفري • واجهة PWA الرئيسية</p>
+        <p id="swRegistrationStatus" class="mt-1 text-[11px] text-emerald-400">جاري التحقق من Service Worker...</p>
+    </footer>
 
     <script>
-        const OWNER_WA_STORAGE = 'delivery_saas_owner_whatsapp';
-        let lastGeneratedLicenseMessage = '';
-
-        function loadOwnerWhatsapp() {
-            const saved = localStorage.getItem(OWNER_WA_STORAGE) || '';
-            const input = document.getElementById('ownerWhatsappInput');
-            if (input) input.value = saved;
-        }
-
-        function saveOwnerWhatsapp(val) {
-            localStorage.setItem(OWNER_WA_STORAGE, String(val || '').replace(/[^0-9]/g, ''));
-        }
-
-        function showLandingToast(msg) {
-            const el = document.getElementById('landingToast');
-            if (!el) return;
-            el.textContent = msg;
-            el.classList.remove('hidden');
-            setTimeout(() => el.classList.add('hidden'), 2400);
-        }
-
-        function orderPlanWhatsApp(planTitle) {
-            const phone = (localStorage.getItem(OWNER_WA_STORAGE) || '').replace(/[^0-9]/g, '');
-            const text = `مرحباً، أرغب بالاشتراك في: *${planTitle}*.\nيرجى تزويدي بطريقة الدفع وكود التفعيل.`;
-            const url = phone
-                ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
-                : `https://wa.me/?text=${encodeURIComponent(text)}`;
-            window.open(url, '_blank', 'noopener,noreferrer');
-        }
-
-        function openOwnerLicenseHub() {
-            updateHubPlanOptions();
-            document.getElementById('ownerLicenseHubModal').classList.remove('hidden');
-        }
-
-        function closeOwnerLicenseHub() {
-            document.getElementById('ownerLicenseHubModal').classList.add('hidden');
-        }
-
-        function updateHubPlanOptions() {
-            const type = document.getElementById('hubEditionType').value;
-            const sel = document.getElementById('hubPlanValueSelect');
-            if (type === 'RIDER') {
-                sel.innerHTML = `
-                    <option value="30">Rider Pro - شهري (30 يوم)</option>
-                    <option value="90">Rider Pro - ربع سنوي (90 يوم)</option>
-                    <option value="365">Rider Pro - سنوي (365 يوم)</option>
-                `;
-            } else {
-                sel.innerHTML = `
-                    <option value="5">باقة البداية - حتى 5 سائقين (30 يوم)</option>
-                    <option value="15">باقة النمو - حتى 15 سائقاً (30 يوم)</option>
-                    <option value="999">باقة المؤسسات - سائقين بلا حدود (30 يوم)</option>
-                `;
-            }
-        }
-
-        function computeHubSignature(deviceId, paramVal, salt) {
-            const raw = `${deviceId.trim().toUpperCase()}|${paramVal}|${salt}`;
-            let h = 0;
-            for (let i = 0; i < raw.length; i++) {
-                h = ((h << 5) - h) + raw.charCodeAt(i);
-                h |= 0;
-            }
-            return Math.abs(h).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
-        }
-
-        function generateUnifiedLicenseCode() {
-            const type = document.getElementById('hubEditionType').value;
-            const deviceId = document.getElementById('hubDeviceIdInput').value.trim().toUpperCase();
-            const paramVal = parseInt(document.getElementById('hubPlanValueSelect').value, 10);
-
-            if (!deviceId) {
-                showLandingToast('يرجى إدخال معرّف جهاز المشترك أولاً');
+        // تسجيل ملف Service Worker (sw.js) للتخزين المؤقت والعمل السريع
+        function registerServiceWorker() {
+            const statusEl = document.getElementById('swRegistrationStatus');
+            if (!('serviceWorker' in navigator)) {
+                if (statusEl) statusEl.textContent = 'المتصفح لا يدعم Service Worker';
                 return;
             }
 
-            let code = '';
-            if (type === 'RIDER') {
-                const sig = computeHubSignature(deviceId, paramVal, 'RIDER_PRO_2026_SAAS');
-                code = `PRO-${paramVal}D-${sig}`;
-            } else {
-                const sig = computeHubSignature(deviceId, paramVal, 'FLEET_SAAS_2026');
-                code = `FLT-${paramVal}D-${sig}`;
-            }
-
-            document.getElementById('hubGeneratedCodeText').textContent = code;
-            document.getElementById('hubResultBox').classList.remove('hidden');
-            lastGeneratedLicenseMessage = `✅ *تم تفعيل اشتراكك بنجاح!*\nمعرّف الجهاز: *${deviceId}*\nكود التفعيل الخاص بك:\n*${code}*\n\nأدخل الكود داخل التطبيق في خانة الاشتراك للاستمتاع بكامل المزايا.`;
-            showLandingToast('تم توليد الكود بنجاح');
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { scope: './' })
+                    .then(reg => {
+                        console.log('Service Worker registered:', reg.scope);
+                        if (statusEl) {
+                            statusEl.textContent = 'Service Worker نشط وجاهز للتخزين المؤقت';
+                        }
+                    })
+                    .catch(err => {
+                        console.warn('Service Worker registration notice:', err);
+                        if (statusEl) {
+                            statusEl.textContent = 'سيعمل Service Worker فور فتح الموقع عبر HTTPS أو localhost';
+                        }
+                    });
+            });
         }
 
-        function sendGeneratedCodeViaWhatsApp() {
-            if (!lastGeneratedLicenseMessage) return;
-            window.open(`https://wa.me/?text=${encodeURIComponent(lastGeneratedLicenseMessage)}`, '_blank', 'noopener,noreferrer');
+        try {
+            registerServiceWorker();
+        } catch (e) {
+            console.error('PWA init error:', e);
         }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            loadOwnerWhatsapp();
-            updateHubPlanOptions();
-        });
     </script>
 </body>
 </html>

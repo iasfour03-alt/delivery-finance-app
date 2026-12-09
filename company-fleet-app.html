@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاسبة شركات ومكاتب التوصيل - Fleet Edition</title>
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-24">
+    <div class="max-w-2xl mx-auto px-3.5 pt-3 space-y-4">
+        <!-- Top Header -->
+        <header class="bg-slate-950 text-white rounded-3xl p-4 shadow-md space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-building-shield text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 id="companyHeaderTitle" class="text-base font-black leading-tight truncate">إدارة مكتب التوصيل</h1>
+                            <span id="fleetPlanBadge" onclick="openFleetSubscriptionModal()" class="cursor-pointer text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0">
+                                تجربة 14 يوم
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">نسخة الشركات ومكاتب التوصيل • Fleet Edition</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openFleetSubscriptionModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold px-2.5 py-2 rounded-xl transition flex items-center gap-1">
+                        <i class="fa-solid fa-crown"></i>
+                        <span class="hidden sm:inline">الباقات</span>
+                    </button>
+                    <select id="fleetCurrencySelect" onchange="updateFleetCurrency()" aria-label="العملة" class="bg-slate-800 border border-slate-700 text-white text-xs font-extrabold rounded-xl px-2.5 py-2 focus:outline-none">
+                        <option value="₪">₪ شيكل</option>
+                        <option value="ر.س">ر.س ريال</option>
+                        <option value="د.أ">د.أ دينار</option>
+                        <option value="ج.م">ج.م جنيه</option>
+                        <option value="د.إ">د.إ درهم</option>
+                        <option value="$">$ دولار</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Date Navigation -->
+            <div class="flex items-center justify-between gap-1.5 bg-white/5 border border-white/10 rounded-2xl p-1.5">
+                <button type="button" onclick="shiftFleetDate(-1)" title="اليوم السابق" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition shrink-0">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+                <div class="flex items-center gap-2 flex-1 justify-center">
+                    <input type="date" id="fleetDateInput" onchange="onFleetDateChange(this.value)" class="bg-transparent text-white text-xs font-extrabold focus:outline-none text-center">
+                    <button type="button" onclick="goToFleetToday()" class="text-[10px] font-extrabold bg-indigo-500/25 text-indigo-200 hover:bg-indigo-500/35 px-2 py-1 rounded-lg transition">
+                        اليوم
+                    </button>
+                </div>
+                <button type="button" onclick="shiftFleetDate(1)" title="اليوم التالي" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition shrink-0">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== TAB 1: DAILY OPERATIONS ==================== -->
+        <main id="opsView" class="space-y-4">
+            <!-- Executive Daily KPIs -->
+            <section class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
+                    <span class="text-[11px] font-bold text-slate-500 block">إجمالي الطلبات</span>
+                    <span id="kpiOrdersCount" class="text-lg font-black text-slate-900 mt-0.5 block">0</span>
+                    <span class="text-[10px] text-slate-400">طلب منفّذ اليوم</span>
+                </div>
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
+                    <span class="text-[11px] font-bold text-slate-500 block">قيمة الطلبيات</span>
+                    <span id="kpiOrdersValue" class="text-lg font-black text-blue-700 mt-0.5 block">0.00</span>
+                    <span class="text-[10px] text-slate-400">تحصيل المطاعم</span>
+                </div>
+                <div class="bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-2xl p-3 shadow-sm">
+                    <span class="text-[11px] font-bold text-indigo-100 block">صافي ربح المكتب</span>
+                    <span id="kpiCompanyProfit" class="text-lg font-black mt-0.5 block">0.00</span>
+                    <span class="text-[10px] text-indigo-100/80">عمولة التوصيل - المصاريف</span>
+                </div>
+                <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-3 shadow-sm">
+                    <span class="text-[11px] font-bold text-emerald-100 block">كاش عند السائقين</span>
+                    <span id="kpiDriversCash" class="text-lg font-black mt-0.5 block">0.00</span>
+                    <span class="text-[10px] text-emerald-100/80">المطلوب تصفيته</span>
+                </div>
+            </section>
+
+            <!-- Register New Dispatch Order -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                        </span>
+                        <span>تسجيل طلب وتعيين سائق</span>
+                    </h2>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="switchFleetTab('drivers')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
+                            + سائق
+                        </button>
+                        <button type="button" onclick="switchFleetTab('merchants')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">
+                            + مطعم/متجر
+                        </button>
+                    </div>
+                </div>
+
+                <form id="dispatchOrderForm" onsubmit="handleFleetOrderSubmit(event)" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="dispatchDriverSelect" class="block text-xs font-bold text-slate-700 mb-1">السائق المنفّذ</label>
+                            <select id="dispatchDriverSelect" required class="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl py-2.5 px-3 text-xs font-extrabold text-slate-800 focus:outline-none"></select>
+                        </div>
+                        <div>
+                            <label for="dispatchMerchantSelect" class="block text-xs font-bold text-slate-700 mb-1">المطعم / المتجر</label>
+                            <select id="dispatchMerchantSelect" required class="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl py-2.5 px-3 text-xs font-extrabold text-slate-800 focus:outline-none"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label for="fleetOrderValInput" class="block text-[11px] font-bold text-slate-700 mb-1">قيمة الطلب</label>
+                            <input type="number" id="fleetOrderValInput" step="0.01" min="0" required placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl py-2 px-2.5 text-xs font-extrabold text-slate-900 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="fleetDeliveryFeeInput" class="block text-[11px] font-bold text-slate-700 mb-1">رسوم التوصيل</label>
+                            <input type="number" id="fleetDeliveryFeeInput" step="0.01" min="0" required placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl py-2 px-2.5 text-xs font-extrabold text-indigo-700 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="fleetPayMethodSelect" class="block text-[11px] font-bold text-slate-700 mb-1">التحصيل</label>
+                            <select id="fleetPayMethodSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-2 text-xs font-bold text-slate-800 focus:outline-none">
+                                <option value="cash">كاش من الزبون</option>
+                                <option value="online">مدفوع أونلاين</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-3 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>تسجيل الطلب في سجل المكتب</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Daily Orders List -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-800">سجل طلبات اليوم (<span id="fleetOrdersCountLabel">0</span>)</h3>
+                    <select id="filterOrdersByDriver" onchange="renderFleetOrdersList()" class="bg-slate-50 border border-slate-200 rounded-xl py-1 px-2.5 text-xs font-bold text-slate-700">
+                        <option value="ALL">كل السائقين</option>
+                    </select>
+                </div>
+                <div id="fleetOrdersListContainer" class="space-y-2 max-h-80 overflow-y-auto"></div>
+            </section>
+
+            <!-- Office Daily Expenses -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-receipt text-rose-600"></i>
+                        <span>مصاريف المكتب التشغيلية</span>
+                    </h3>
+                    <span class="text-xs font-extrabold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-lg">
+                        <span id="fleetExpensesTotal">0.00</span> <span class="fleet-currency">₪</span>
+                    </span>
+                </div>
+                <form onsubmit="handleFleetExpenseSubmit(event)" class="grid grid-cols-12 gap-2">
+                    <input type="text" id="fleetExpenseTitle" required placeholder="بيان المصروف (إيجار، إنترنت، صيانة...)" class="col-span-7 bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold">
+                    <input type="number" id="fleetExpenseAmount" step="0.01" min="0.01" required placeholder="المبلغ" class="col-span-3 bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-extrabold text-rose-700">
+                    <button type="submit" class="col-span-2 bg-rose-600 hover:bg-rose-500 text-white font-extrabold rounded-xl text-xs">إضافة</button>
+                </form>
+                <div id="fleetExpensesList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+            </section>
+        </main>
+
+        <!-- ==================== TAB 2: DRIVERS & SETTLEMENT ==================== -->
+        <main id="driversView" class="hidden space-y-4">
+            <!-- Add Driver Form -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-motorcycle text-indigo-600"></i>
+                        <span>إدارة السائقين ونسب العمولة</span>
+                    </h2>
+                    <span id="driversQuotaBadge" class="text-[11px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">0 سائق</span>
+                </div>
+                <form onsubmit="handleAddDriver(event)" class="grid grid-cols-12 gap-2">
+                    <input type="text" id="newDriverNameInput" required placeholder="اسم السائق" class="col-span-5 bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold">
+                    <input type="tel" id="newDriverPhoneInput" placeholder="رقم الهاتف" class="col-span-4 bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-semibold">
+                    <div class="col-span-3 relative flex items-center">
+                        <input type="number" id="newDriverShareInput" min="0" max="100" value="70" required title="نسبة السائق من التوصيل %" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-extrabold text-emerald-700">
+                        <span class="absolute left-2 text-[10px] font-bold text-slate-400">%</span>
+                    </div>
+                    <button type="submit" class="col-span-12 bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-2.5 rounded-xl text-xs">
+                        + إضافة سائق إلى الأسطول
+                    </button>
+                </form>
+            </section>
+
+            <!-- Daily Driver Cash Settlement Cards -->
+            <section class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-sm font-extrabold text-slate-800">تصفية العُهد والكاش للسائقين (<span id="settlementDateLabel"></span>)</h3>
+                </div>
+                <div id="driversSettlementContainer" class="space-y-3"></div>
+            </section>
+
+            <!-- Fleet Office Settings & Rider Invite Link -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center">
+                            <i class="fa-solid fa-link text-xs"></i>
+                        </span>
+                        <span>إعدادات المكتب وربط السائقين</span>
+                    </h2>
+                    <span id="fleetSyncBadge" class="text-[11px] font-extrabold text-cyan-800 bg-cyan-50 px-2.5 py-0.5 rounded-full">
+                        جاهز للربط
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="fleetOfficeNameInput" class="block text-[11px] font-bold text-slate-600 mb-1">اسم المكتب / الشركة</label>
+                        <input type="text" id="fleetOfficeNameInput" placeholder="مثال: مكتب السريع للتوصيل" oninput="updateFleetOfficeSettings()" class="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl py-2 px-3 text-xs font-bold text-slate-900 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="fleetRiderAppUrlInput" class="block text-[11px] font-bold text-slate-600 mb-1">رابط تطبيق السائقين (Rider App URL)</label>
+                        <input type="url" id="fleetRiderAppUrlInput" placeholder="https://your-site.netlify.app/delivery-finance-app.html" oninput="updateFleetOfficeSettings()" class="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl py-2 px-3 text-xs font-mono text-slate-800 focus:outline-none" dir="ltr">
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold text-slate-700">رابط دعوة السائق (يضم معرّف المكتب تلقائياً):</span>
+                        <span id="fleetInviteCodePreview" class="font-mono text-[11px] font-black text-indigo-700">FLT-...</span>
+                    </div>
+                    <input type="text" id="fleetInviteLinkOutput" readonly class="w-full bg-white border border-slate-200 rounded-xl py-1.5 px-2.5 text-[11px] font-mono text-slate-700 select-all" dir="ltr">
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="copyFleetInviteLink()" class="bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>نسخ رابط الدعوة</span>
+                        </button>
+                        <button type="button" onclick="shareFleetInviteWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp"></i>
+                            <span>إرسال عبر واتساب</span>
+                        </button>
+                    </div>
+                </div>
+
+                <details class="text-xs">
+                    <summary class="cursor-pointer font-bold text-slate-500 hover:text-slate-800 select-none">
+                        إعدادات مزامنة طلبات السائقين السحابية (اختياري)
+                    </summary>
+                    <div class="mt-2 space-y-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                        <input type="url" id="fleetCloudReadUrlInput" placeholder="https://your-project.supabase.co/rest/v1/orders" oninput="updateFleetOfficeSettings()" class="w-full bg-white border border-slate-200 rounded-xl py-1.5 px-2.5 text-[11px] font-mono text-slate-800 focus:outline-none" dir="ltr">
+                        <input type="password" id="fleetCloudApiKeyInput" placeholder="API Key / Anon Key (اختياري)" oninput="updateFleetOfficeSettings()" class="w-full bg-white border border-slate-200 rounded-xl py-1.5 px-2.5 text-[11px] font-mono text-slate-800 focus:outline-none" dir="ltr">
+                        <button type="button" onclick="pullIncomingDriverOrders(true)" class="w-full bg-cyan-700 hover:bg-cyan-600 text-white font-extrabold py-2 rounded-xl text-xs transition">
+                            جلب طلبات السائقين الآن
+                        </button>
+                    </div>
+                </details>
+            </section>
+        </main>
+
+        <!-- ==================== TAB 3: MERCHANTS & STORES ==================== -->
+        <main id="merchantsView" class="hidden space-y-4">
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-store text-blue-600"></i>
+                    <span>المطاعم والمتاجر المتعاقدة</span>
+                </h2>
+                <form onsubmit="handleAddMerchant(event)" class="flex gap-2">
+                    <input type="text" id="newMerchantNameInput" required placeholder="اسم المطعم أو المتجر..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs font-bold">
+                    <button type="submit" class="bg-blue-700 hover:bg-blue-600 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs">إضافة</button>
+                </form>
+            </section>
+
+            <section class="space-y-2.5">
+                <h3 class="text-sm font-extrabold text-slate-800 px-1">كشف حساب المطاعم لليوم</h3>
+                <div id="merchantsAccountContainer" class="space-y-2.5"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-40">
+        <div class="max-w-2xl mx-auto px-3 py-2 grid grid-cols-3 gap-1.5">
+            <button type="button" id="tabOpsBtn" onclick="switchFleetTab('ops')" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition">
+                <i class="fa-solid fa-gauge-high"></i>
+                <span>العمليات</span>
+            </button>
+            <button type="button" id="tabDriversBtn" onclick="switchFleetTab('drivers')" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition">
+                <i class="fa-solid fa-users"></i>
+                <span>تصفية السائقين</span>
+            </button>
+            <button type="button" id="tabMerchantsBtn" onclick="switchFleetTab('merchants')" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition">
+                <i class="fa-solid fa-store"></i>
+                <span>المطاعم</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Fleet Subscription Modal -->
+    <div id="fleetSubModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 text-right my-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div>
+                    <h3 class="font-extrabold text-sm text-slate-900">باقات اشتراك الشركات ومكاتب التوصيل</h3>
+                    <p class="text-[11px] text-slate-500">Fleet SaaS Subscription</p>
+                </div>
+                <button type="button" onclick="closeFleetSubscriptionModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-900 text-white rounded-2xl p-3 space-y-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] text-slate-300 font-bold">معرّف المكتب / الشركة:</span>
+                    <span id="fleetPlanStatusLabel" class="text-[11px] font-extrabold text-amber-300">تجربة مجانية</span>
+                </div>
+                <div id="fleetDeviceIdText" class="font-mono text-sm font-black text-indigo-300 select-all">FLT-000000</div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div class="border border-slate-200 rounded-2xl p-2.5 bg-slate-50">
+                    <span class="font-black text-slate-900 block">البداية</span>
+                    <span class="text-indigo-700 font-extrabold block mt-0.5">19$ / شهر</span>
+                    <span class="text-slate-500 block mt-1">حتى 5 سائقين</span>
+                </div>
+                <div class="border-2 border-indigo-600 rounded-2xl p-2.5 bg-indigo-50/50">
+                    <span class="font-black text-indigo-900 block">النمو</span>
+                    <span class="text-indigo-700 font-extrabold block mt-0.5">49$ / شهر</span>
+                    <span class="text-slate-600 block mt-1">حتى 15 سائقاً</span>
+                </div>
+                <div class="border border-slate-200 rounded-2xl p-2.5 bg-slate-50">
+                    <span class="font-black text-slate-900 block">المؤسسات</span>
+                    <span class="text-indigo-700 font-extrabold block mt-0.5">99$ / شهر</span>
+                    <span class="text-slate-500 block mt-1">سائقون بلا حدود</span>
+                </div>
+            </div>
+
+            <form onsubmit="activateFleetCode(event)" class="space-y-2 pt-2 border-t border-slate-100">
+                <label class="block text-xs font-extrabold text-slate-800">تفعيل كود اشتراك الشركة:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="fleetActivationInput" required placeholder="FLT-5D-XXXX أو FLT-15D-XXXX" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs font-mono font-extrabold uppercase">
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs">تفعيل</button>
+                </div>
+            </form>
+
+            <details class="pt-2 border-t border-slate-100 text-xs">
+                <summary class="cursor-pointer font-bold text-slate-500 hover:text-slate-800">لوحة الإدارة: توليد كود اشتراك شركة</summary>
+                <div class="mt-2 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <input type="text" id="adminFleetIdInput" placeholder="معرّف المكتب (FLT-...)" class="w-full bg-white border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-mono">
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="adminFleetTierSelect" class="bg-white border border-slate-200 rounded-xl py-2 px-2 text-xs font-bold">
+                            <option value="5">باقة البداية (5 سائقين)</option>
+                            <option value="15">باقة النمو (15 سائقاً)</option>
+                            <option value="999">باقة المؤسسات (بلا حدود)</option>
+                        </select>
+                        <button type="button" onclick="generateFleetAdminCode()" class="bg-slate-900 text-white font-extrabold rounded-xl py-2 text-xs">توليد الكود</button>
+                    </div>
+                    <div id="adminFleetGeneratedOutput" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs font-black p-2 rounded-xl text-center select-all"></div>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <div id="fleetToast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-xl z-50 hidden"></div>
+
+    <script>
+        const FLEET_STORAGE_KEY = 'delivery_fleet_edition_v1';
+        const FLEET_SUB_KEY = 'delivery_fleet_sub_v1';
+
+        function getTodayStr() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function shiftDateStr(iso, days) {
+            const [y, m, d] = iso.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            dt.setDate(dt.getDate() + days);
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+
+        let fleetDate = getTodayStr();
+        let activeFleetTab = 'ops';
+
+        let fleetState = {
+            currency: '₪',
+            officeName: 'إدارة مكتب التوصيل',
+            riderAppUrl: 'delivery-finance-app.html',
+            cloudSync: {
+                readUrl: '',
+                apiKey: '',
+                lastPullAt: null
+            },
+            drivers: [
+                { id: 'drv_1', name: 'أحمد محمود', phone: '0599000001', sharePercent: 70 },
+                { id: 'drv_2', name: 'خالد سامي', phone: '0599000002', sharePercent: 70 }
+            ],
+            merchants: [
+                { id: 'mrc_1', name: 'مطعم الشام' },
+                { id: 'mrc_2', name: 'برجر هاوس' }
+            ],
+            days: {}
+        };
+
+        let fleetSub = {
+            officeId: 'FLT-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
+            trialStart: getTodayStr(),
+            maxDrivers: 5,
+            expiresAt: null
+        };
+
+        function loadFleetAll() {
+            try {
+                const raw = localStorage.getItem(FLEET_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        fleetState = {
+                            currency: parsed.currency || '₪',
+                            officeName: parsed.officeName || 'إدارة مكتب التوصيل',
+                            riderAppUrl: parsed.riderAppUrl || 'delivery-finance-app.html',
+                            cloudSync: parsed.cloudSync && typeof parsed.cloudSync === 'object'
+                                ? {
+                                    readUrl: String(parsed.cloudSync.readUrl || ''),
+                                    apiKey: String(parsed.cloudSync.apiKey || ''),
+                                    lastPullAt: parsed.cloudSync.lastPullAt || null
+                                }
+                                : { readUrl: '', apiKey: '', lastPullAt: null },
+                            drivers: Array.isArray(parsed.drivers) && parsed.drivers.length ? parsed.drivers : fleetState.drivers,
+                            merchants: Array.isArray(parsed.merchants) && parsed.merchants.length ? parsed.merchants : fleetState.merchants,
+                            days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
+                        };
+                    }
+                }
+                const subRaw = localStorage.getItem(FLEET_SUB_KEY);
+                if (subRaw) {
+                    fleetSub = { ...fleetSub, ...JSON.parse(subRaw) };
+                } else {
+                    localStorage.setItem(FLEET_SUB_KEY, JSON.stringify(fleetSub));
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function saveFleetState() {
+            localStorage.setItem(FLEET_STORAGE_KEY, JSON.stringify(fleetState));
+        }
+
+        function getFleetDay(dateStr) {
+            if (!fleetState.days[dateStr]) {
+                fleetState.days[dateStr] = {
+                    orders: [],
+                    expenses: [],
+                    driverCustody: {}
+                };
+            }
+            return fleetState.days[dateStr];
+        }
+
+        function fmtMoney(n) {
+            return (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function fmtCurr(n) {
+            return `${fmtMoney(n)} ${fleetState.currency}`;
+        }
+
+        function showFleetToast(msg) {
+            const el = document.getElementById('fleetToast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 2400);
+        }
+
+        function escapeHtml(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function getFleetInviteLink() {
+            const rawUrl = (fleetState.riderAppUrl || 'delivery-finance-app.html').trim();
+            let resolvedBase = rawUrl;
+            try {
+                resolvedBase = new URL(rawUrl, window.location.href).href;
+            } catch (e) {
+                resolvedBase = rawUrl;
+            }
+            const cleanBase = resolvedBase.replace(/[?#].*$/, '');
+            const sep = cleanBase.includes('?') ? '&' : '?';
+            return `${cleanBase}${sep}fleetId=${encodeURIComponent(fleetSub.officeId)}&fleetName=${encodeURIComponent(fleetState.officeName || '')}`;
+        }
+
+        function updateFleetOfficeSettings() {
+            const nameEl = document.getElementById('fleetOfficeNameInput');
+            const urlEl = document.getElementById('fleetRiderAppUrlInput');
+            const readUrlEl = document.getElementById('fleetCloudReadUrlInput');
+            const apiKeyEl = document.getElementById('fleetCloudApiKeyInput');
+
+            if (nameEl) fleetState.officeName = nameEl.value.trim() || 'إدارة مكتب التوصيل';
+            if (urlEl) fleetState.riderAppUrl = urlEl.value.trim() || 'delivery-finance-app.html';
+            if (!fleetState.cloudSync) fleetState.cloudSync = { readUrl: '', apiKey: '', lastPullAt: null };
+            if (readUrlEl) fleetState.cloudSync.readUrl = readUrlEl.value.trim();
+            if (apiKeyEl) fleetState.cloudSync.apiKey = apiKeyEl.value.trim();
+
+            saveFleetState();
+            renderFleetOfficeSettingsUI();
+        }
+
+        function renderFleetOfficeSettingsUI() {
+            const headerTitle = document.getElementById('companyHeaderTitle');
+            const nameEl = document.getElementById('fleetOfficeNameInput');
+            const urlEl = document.getElementById('fleetRiderAppUrlInput');
+            const codePreview = document.getElementById('fleetInviteCodePreview');
+            const inviteOut = document.getElementById('fleetInviteLinkOutput');
+            const readUrlEl = document.getElementById('fleetCloudReadUrlInput');
+            const apiKeyEl = document.getElementById('fleetCloudApiKeyInput');
+            const syncBadge = document.getElementById('fleetSyncBadge');
+
+            if (headerTitle) headerTitle.textContent = fleetState.officeName || 'إدارة مكتب التوصيل';
+            if (nameEl && document.activeElement !== nameEl) nameEl.value = fleetState.officeName || '';
+            if (urlEl && document.activeElement !== urlEl) urlEl.value = fleetState.riderAppUrl || '';
+            if (codePreview) codePreview.textContent = fleetSub.officeId;
+            if (inviteOut) inviteOut.value = getFleetInviteLink();
+
+            const cs = fleetState.cloudSync || { readUrl: '', apiKey: '', lastPullAt: null };
+            if (readUrlEl && document.activeElement !== readUrlEl) readUrlEl.value = cs.readUrl || '';
+            if (apiKeyEl && document.activeElement !== apiKeyEl) apiKeyEl.value = cs.apiKey || '';
+
+            if (syncBadge) {
+                syncBadge.textContent = cs.lastPullAt ? `آخر سحب: ${cs.lastPullAt}` : `معرّف المكتب: ${fleetSub.officeId}`;
+            }
+        }
+
+        function copyFleetInviteLink() {
+            const link = getFleetInviteLink();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).then(() => showFleetToast('تم نسخ رابط دعوة السائق')).catch(() => showFleetToast('انسخ الرابط من الحقل الظاهر'));
+            } else {
+                showFleetToast('انسخ الرابط من الحقل الظاهر');
+            }
+        }
+
+        function shareFleetInviteWhatsApp() {
+            const link = getFleetInviteLink();
+            const text = `🏍️ *دعوة للانضمام إلى ${fleetState.officeName || 'مكتب التوصيل'}*\nمعرّف المكتب (Fleet ID): *${fleetSub.officeId}*\nافتح تطبيق السائقين عبر الرابط التالي للربط الفوري:\n${link}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+        }
+
+        async function pullIncomingDriverOrders(isManual) {
+            const cs = fleetState.cloudSync || {};
+            if (!cs.readUrl) {
+                if (isManual) showFleetToast('أضف رابط قراءة البيانات السحابية أولاً');
+                return;
+            }
+            if (!navigator.onLine) {
+                if (isManual) showFleetToast('لا يوجد اتصال بالإنترنت حالياً');
+                return;
+            }
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (cs.apiKey) {
+                    headers['apikey'] = cs.apiKey;
+                    headers['Authorization'] = `Bearer ${cs.apiKey}`;
+                }
+                const separator = cs.readUrl.includes('?') ? '&' : '?';
+                const targetUrl = `${cs.readUrl}${separator}fleet_id=eq.${encodeURIComponent(fleetSub.officeId)}`;
+                const res = await fetch(targetUrl, { method: 'GET', headers });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const rows = await res.json();
+                let importedCount = 0;
+                if (Array.isArray(rows)) {
+                    rows.forEach(item => {
+                        const dateKey = item.date_iso || fleetDate;
+                        const day = getFleetDay(dateKey);
+                        const remoteId = `cloud_${item.order_id || item.id || Math.random().toString(36).slice(2, 8)}`;
+                        if (day.orders.some(o => o.id === remoteId)) return;
+
+                        const matchedDriver = fleetState.drivers.find(d => d.name === item.rider_name || d.id === item.driver_id) || fleetState.drivers[0];
+                        const deliveryFee = Number(item.delivery_fee) || 0;
+                        const sharePct = matchedDriver ? (Number(matchedDriver.sharePercent) || 70) : 70;
+                        const driverEarning = Number(((deliveryFee * sharePct) / 100).toFixed(2));
+                        const officeEarning = Number((deliveryFee - driverEarning).toFixed(2));
+
+                        day.orders.unshift({
+                            id: remoteId,
+                            driverId: matchedDriver ? matchedDriver.id : 'drv_1',
+                            merchantId: fleetState.merchants[0]?.id || 'mrc_1',
+                            orderValue: Number(item.order_value) || 0,
+                            deliveryFee,
+                            driverEarning,
+                            officeEarning,
+                            paymentMethod: item.payment_method === 'online' ? 'online' : 'cash',
+                            time: item.time || 'سحابي'
+                        });
+                        importedCount += 1;
+                    });
+                }
+
+                cs.lastPullAt = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                saveFleetState();
+                refreshFleetUI();
+                if (isManual) {
+                    showFleetToast(importedCount > 0 ? `تم جلب ${importedCount} طلب جديد من السائقين` : 'لا توجد طلبات جديدة للسحب');
+                }
+            } catch (err) {
+                console.warn('Pull driver orders error:', err);
+                if (isManual) showFleetToast('تعذر سحب البيانات من الخادم السحابي');
+            }
+        }
+
+        function computeFleetSig(officeId, tierDrivers) {
+            const raw = `${officeId.trim().toUpperCase()}|${tierDrivers}|FLEET_SAAS_2026`;
+            let h = 0;
+            for (let i = 0; i < raw.length; i++) {
+                h = ((h << 5) - h) + raw.charCodeAt(i);
+                h |= 0;
+            }
+            return Math.abs(h).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+        }
+
+        function getFleetSubInfo() {
+            const today = getTodayStr();
+            if (fleetSub.expiresAt && fleetSub.expiresAt >= today) {
+                return { active: true, label: `نشط (${fleetSub.maxDrivers === 999 ? 'مؤسسات' : fleetSub.maxDrivers + ' سائقين'})`, maxDrivers: fleetSub.maxDrivers };
+            }
+            const trialEnd = shiftDateStr(fleetSub.trialStart, 14);
+            if (trialEnd >= today) {
+                const left = Math.max(1, Math.round((new Date(trialEnd) - new Date(today)) / 86400000));
+                return { active: true, label: `تجربة (${left} يوم)`, maxDrivers: 15 };
+            }
+            return { active: false, label: 'مجاني (سائقان)', maxDrivers: 2 };
+        }
+
+        function openFleetSubscriptionModal() {
+            const info = getFleetSubInfo();
+            document.getElementById('fleetDeviceIdText').textContent = fleetSub.officeId;
+            document.getElementById('fleetPlanStatusLabel').textContent = info.label;
+            document.getElementById('adminFleetIdInput').value = fleetSub.officeId;
+            document.getElementById('fleetSubModal').classList.remove('hidden');
+        }
+
+        function closeFleetSubscriptionModal() {
+            document.getElementById('fleetSubModal').classList.add('hidden');
+        }
+
+        function generateFleetAdminCode() {
+            const id = document.getElementById('adminFleetIdInput').value.trim().toUpperCase();
+            const tier = parseInt(document.getElementById('adminFleetTierSelect').value, 10) || 5;
+            if (!id) return;
+            const code = `FLT-${tier}D-${computeFleetSig(id, tier)}`;
+            const out = document.getElementById('adminFleetGeneratedOutput');
+            out.textContent = code;
+            out.classList.remove('hidden');
+        }
+
+        function activateFleetCode(e) {
+            e.preventDefault();
+            const code = document.getElementById('fleetActivationInput').value.trim().toUpperCase();
+            const m = code.match(/^FLT-(5|15|999)D-([A-Z0-9]{6})$/);
+            if (!m || m[2] !== computeFleetSig(fleetSub.officeId, parseInt(m[1], 10))) {
+                showFleetToast('كود التفعيل غير صالح لهذا المكتب');
+                return;
+            }
+            fleetSub.maxDrivers = parseInt(m[1], 10);
+            fleetSub.expiresAt = shiftDateStr(getTodayStr(), 30);
+            localStorage.setItem(FLEET_SUB_KEY, JSON.stringify(fleetSub));
+            document.getElementById('fleetActivationInput').value = '';
+            refreshFleetUI();
+            closeFleetSubscriptionModal();
+            showFleetToast('تم تفعيل باقة الشركة بنجاح لمدة 30 يوماً!');
+        }
+
+        function switchFleetTab(tab) {
+            activeFleetTab = tab;
+            ['ops', 'drivers', 'merchants'].forEach(t => {
+                const view = document.getElementById(t + 'View');
+                const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn');
+                if (view) view.classList.toggle('hidden', t !== tab);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition'
+                        : 'flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition';
+                }
+            });
+            refreshFleetUI();
+        }
+
+        function shiftFleetDate(delta) {
+            fleetDate = shiftDateStr(fleetDate, delta);
+            refreshFleetUI();
+        }
+
+        function goToFleetToday() {
+            fleetDate = getTodayStr();
+            refreshFleetUI();
+        }
+
+        function onFleetDateChange(val) {
+            if (val) {
+                fleetDate = val;
+                refreshFleetUI();
+            }
+        }
+
+        function updateFleetCurrency() {
+            fleetState.currency = document.getElementById('fleetCurrencySelect').value;
+            saveFleetState();
+            refreshFleetUI();
+        }
+
+        function handleFleetOrderSubmit(e) {
+            e.preventDefault();
+            const day = getFleetDay(fleetDate);
+            const driverId = document.getElementById('dispatchDriverSelect').value;
+            const merchantId = document.getElementById('dispatchMerchantSelect').value;
+            const orderValue = parseFloat(document.getElementById('fleetOrderValInput').value) || 0;
+            const deliveryFee = parseFloat(document.getElementById('fleetDeliveryFeeInput').value) || 0;
+            const paymentMethod = document.getElementById('fleetPayMethodSelect').value;
+
+            const driver = fleetState.drivers.find(d => d.id === driverId);
+            const sharePct = driver ? (Number(driver.sharePercent) || 0) : 70;
+            const driverEarning = Number(((deliveryFee * sharePct) / 100).toFixed(2));
+            const officeEarning = Number((deliveryFee - driverEarning).toFixed(2));
+
+            day.orders.unshift({
+                id: 'ford_' + Date.now(),
+                driverId,
+                merchantId,
+                orderValue,
+                deliveryFee,
+                driverEarning,
+                officeEarning,
+                paymentMethod,
+                time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+            });
+
+            saveFleetState();
+            document.getElementById('fleetOrderValInput').value = '';
+            document.getElementById('fleetDeliveryFeeInput').value = '';
+            refreshFleetUI();
+            showFleetToast('تم تسجيل الطلب وتوزيع العمولة تلقائياً');
+        }
+
+        function deleteFleetOrder(id) {
+            const day = getFleetDay(fleetDate);
+            day.orders = day.orders.filter(o => o.id !== id);
+            saveFleetState();
+            refreshFleetUI();
+        }
+
+        function handleFleetExpenseSubmit(e) {
+            e.preventDefault();
+            const day = getFleetDay(fleetDate);
+            const title = document.getElementById('fleetExpenseTitle').value.trim();
+            const amount = parseFloat(document.getElementById('fleetExpenseAmount').value) || 0;
+            if (!title || amount <= 0) return;
+
+            day.expenses.unshift({ id: 'fexp_' + Date.now(), title, amount });
+            saveFleetState();
+            document.getElementById('fleetExpenseTitle').value = '';
+            document.getElementById('fleetExpenseAmount').value = '';
+            refreshFleetUI();
+            showFleetToast('تم تسجيل مصروف المكتب');
+        }
+
+        function deleteFleetExpense(id) {
+            const day = getFleetDay(fleetDate);
+            day.expenses = day.expenses.filter(ex => ex.id !== id);
+            saveFleetState();
+            refreshFleetUI();
+        }
+
+        function handleAddDriver(e) {
+            e.preventDefault();
+            const sub = getFleetSubInfo();
+            if (fleetState.drivers.length >= sub.maxDrivers) {
+                showFleetToast(`وصلت للحد الأقصى (${sub.maxDrivers} سائقين). قم بترقية الباقة`);
+                openFleetSubscriptionModal();
+                return;
+            }
+            const name = document.getElementById('newDriverNameInput').value.trim();
+            const phone = document.getElementById('newDriverPhoneInput').value.trim();
+            const sharePercent = Math.min(100, Math.max(0, parseFloat(document.getElementById('newDriverShareInput').value) || 70));
+            if (!name) return;
+
+            fleetState.drivers.push({ id: 'drv_' + Date.now(), name, phone, sharePercent });
+            saveFleetState();
+            document.getElementById('newDriverNameInput').value = '';
+            document.getElementById('newDriverPhoneInput').value = '';
+            refreshFleetUI();
+            showFleetToast(`تمت إضافة السائق "${name}"`);
+        }
+
+        function updateDriverCustody(driverId, val) {
+            const day = getFleetDay(fleetDate);
+            if (!day.driverCustody) day.driverCustody = {};
+            day.driverCustody[driverId] = Math.max(0, parseFloat(val) || 0);
+            saveFleetState();
+            renderDriversSettlement();
+            renderOpsKpis();
+        }
+
+        function handleAddMerchant(e) {
+            e.preventDefault();
+            const name = document.getElementById('newMerchantNameInput').value.trim();
+            if (!name) return;
+            fleetState.merchants.push({ id: 'mrc_' + Date.now(), name });
+            saveFleetState();
+            document.getElementById('newMerchantNameInput').value = '';
+            refreshFleetUI();
+            showFleetToast(`تمت إضافة "${name}"`);
+        }
+
+        function refreshFleetUI() {
+            document.getElementById('fleetDateInput').value = fleetDate;
+            document.getElementById('settlementDateLabel').textContent = fleetDate;
+            document.querySelectorAll('.fleet-currency').forEach(el => el.textContent = fleetState.currency);
+
+            const subInfo = getFleetSubInfo();
+            document.getElementById('fleetPlanBadge').textContent = subInfo.label;
+            document.getElementById('driversQuotaBadge').textContent = `${fleetState.drivers.length} / ${subInfo.maxDrivers === 999 ? '∞' : subInfo.maxDrivers} سائق`;
+
+            populateFleetSelects();
+            renderOpsKpis();
+            renderFleetOrdersList();
+            renderFleetExpenses();
+            renderDriversSettlement();
+            renderMerchantsAccount();
+            renderFleetOfficeSettingsUI();
+        }
+
+        function populateFleetSelects() {
+            const drvSel = document.getElementById('dispatchDriverSelect');
+            const filterSel = document.getElementById('filterOrdersByDriver');
+            const mrcSel = document.getElementById('dispatchMerchantSelect');
+
+            const prevDrv = drvSel.value;
+            const prevFilter = filterSel.value || 'ALL';
+            const prevMrc = mrcSel.value;
+
+            drvSel.innerHTML = fleetState.drivers.map(d => `<option value="${d.id}">${escapeHtml(d.name)} (${d.sharePercent}%)</option>`).join('');
+            filterSel.innerHTML = `<option value="ALL">كل السائقين</option>` + fleetState.drivers.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+            mrcSel.innerHTML = fleetState.merchants.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+
+            if (prevDrv) drvSel.value = prevDrv;
+            filterSel.value = prevFilter;
+            if (prevMrc) mrcSel.value = prevMrc;
+        }
+
+        function renderOpsKpis() {
+            const day = getFleetDay(fleetDate);
+            const ordersVal = day.orders.reduce((s, o) => s + (Number(o.orderValue) || 0), 0);
+            const officeDelivery = day.orders.reduce((s, o) => s + (Number(o.officeEarning) || 0), 0);
+            const expensesSum = day.expenses.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+            const netProfit = officeDelivery - expensesSum;
+
+            let totalCashWithDrivers = 0;
+            fleetState.drivers.forEach(d => {
+                const custody = Number((day.driverCustody || {})[d.id]) || 0;
+                const dOrders = day.orders.filter(o => o.driverId === d.id);
+                const cashCollected = dOrders.filter(o => o.paymentMethod === 'cash').reduce((s, o) => s + (Number(o.orderValue) + Number(o.deliveryFee)), 0);
+                const driverEarned = dOrders.reduce((s, o) => s + (Number(o.driverEarning) || 0), 0);
+                totalCashWithDrivers += (custody + cashCollected - driverEarned);
+            });
+
+            document.getElementById('kpiOrdersCount').textContent = day.orders.length;
+            document.getElementById('kpiOrdersValue').textContent = fmtMoney(ordersVal);
+            document.getElementById('kpiCompanyProfit').textContent = fmtMoney(netProfit);
+            document.getElementById('kpiDriversCash').textContent = fmtMoney(totalCashWithDrivers);
+        }
+
+        function renderFleetOrdersList() {
+            const day = getFleetDay(fleetDate);
+            const filterDrv = document.getElementById('filterOrdersByDriver').value || 'ALL';
+            const list = filterDrv === 'ALL' ? day.orders : day.orders.filter(o => o.driverId === filterDrv);
+            document.getElementById('fleetOrdersCountLabel').textContent = list.length;
+
+            const container = document.getElementById('fleetOrdersListContainer');
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-center text-xs text-slate-400 py-5">لا توجد طلبات مسجلة لهذا اليوم</p>`;
+                return;
+            }
+
+            container.innerHTML = list.map(o => {
+                const drv = fleetState.drivers.find(d => d.id === o.driverId);
+                const mrc = fleetState.merchants.find(m => m.id === o.merchantId);
+                return `
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-extrabold text-slate-900">${escapeHtml(drv ? drv.name : 'سائق')}</span>
+                                <span class="text-slate-400">←</span>
+                                <span class="font-bold text-blue-700">${escapeHtml(mrc ? mrc.name : 'مطعم')}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${o.paymentMethod === 'cash' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">${o.paymentMethod === 'cash' ? 'كاش' : 'أونلاين'}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-600 mt-1">
+                                الطلب: <strong>${fmtMoney(o.orderValue)}</strong> • التوصيل: <strong>${fmtMoney(o.deliveryFee)}</strong> (للمكتب: <span class="text-indigo-700 font-bold">${fmtMoney(o.officeEarning)}</span> | للسائق: <span class="text-emerald-700 font-bold">${fmtMoney(o.driverEarning)}</span>)
+                            </div>
+                        </div>
+                        <button type="button" onclick="deleteFleetOrder('${o.id}')" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-red-500 hover:bg-red-50 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-trash text-[11px]"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderFleetExpenses() {
+            const day = getFleetDay(fleetDate);
+            const sum = day.expenses.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+            document.getElementById('fleetExpensesTotal').textContent = fmtMoney(sum);
+            const container = document.getElementById('fleetExpensesList');
+            if (day.expenses.length === 0) {
+                container.innerHTML = `<p class="text-center text-[11px] text-slate-400 py-2">لا توجد مصاريف مسجلة</p>`;
+                return;
+            }
+            container.innerHTML = day.expenses.map(ex => `
+                <div class="flex items-center justify-between bg-rose-50/50 border border-rose-100 rounded-xl px-3 py-2 text-xs">
+                    <span class="font-bold text-slate-800">${escapeHtml(ex.title)}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-rose-600">- ${fmtCurr(ex.amount)}</span>
+                        <button type="button" onclick="deleteFleetExpense('${ex.id}')" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderDriversSettlement() {
+            const day = getFleetDay(fleetDate);
+            const container = document.getElementById('driversSettlementContainer');
+            container.innerHTML = fleetState.drivers.map(d => {
+                const custody = Number((day.driverCustody || {})[d.id]) || 0;
+                const dOrders = day.orders.filter(o => o.driverId === d.id);
+                const cashCollected = dOrders.filter(o => o.paymentMethod === 'cash').reduce((s, o) => s + (Number(o.orderValue) + Number(o.deliveryFee)), 0);
+                const driverEarned = dOrders.reduce((s, o) => s + (Number(o.driverEarning) || 0), 0);
+                const netDueFromDriver = custody + cashCollected - driverEarned;
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="font-black text-sm text-slate-900">${escapeHtml(d.name)}</span>
+                                <span class="text-[11px] text-slate-500 mr-1.5">(${dOrders.length} طلب • نسبة السائق ${d.sharePercent}%)</span>
+                            </div>
+                            <span class="font-extrabold px-2.5 py-1 rounded-xl ${netDueFromDriver >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">
+                                ${netDueFromDriver >= 0 ? 'يسلّم للمكتب: ' + fmtCurr(netDueFromDriver) : 'يستحق من المكتب: ' + fmtCurr(Math.abs(netDueFromDriver))}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/60">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">عُهدة بداية اليوم</label>
+                                <input type="number" step="0.01" min="0" value="${custody || ''}" placeholder="0.00" oninput="updateDriverCustody('${d.id}', this.value)" class="w-full bg-white border border-slate-200 rounded-lg py-1 px-2 text-xs font-extrabold">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] font-bold text-slate-500 mb-0.5">كاش محصّل</span>
+                                <span class="font-extrabold text-slate-800 block py-1">${fmtCurr(cashCollected)}</span>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] font-bold text-slate-500 mb-0.5">مستحقات السائق</span>
+                                <span class="font-extrabold text-indigo-700 block py-1">${fmtCurr(driverEarned)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMerchantsAccount() {
+            const day = getFleetDay(fleetDate);
+            const container = document.getElementById('merchantsAccountContainer');
+            container.innerHTML = fleetState.merchants.map(m => {
+                const mOrders = day.orders.filter(o => o.merchantId === m.id);
+                const ordersSum = mOrders.reduce((s, o) => s + (Number(o.orderValue) || 0), 0);
+                const deliverySum = mOrders.reduce((s, o) => s + (Number(o.deliveryFee) || 0), 0);
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between text-xs">
+                        <div>
+                            <span class="font-black text-slate-900 block">${escapeHtml(m.name)}</span>
+                            <span class="text-[11px] text-slate-500">${mOrders.length} طلبات اليوم • رسوم التوصيل: ${fmtCurr(deliverySum)}</span>
+                        </div>
+                        <div class="text-left">
+                            <span class="text-[10px] font-bold text-slate-400 block">قيمة الطلبيات</span>
+                            <span class="text-sm font-black text-blue-700">${fmtCurr(ordersSum)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFleetAll();
+            document.getElementById('fleetCurrencySelect').value = fleetState.currency;
+            refreshFleetUI();
+        });
+    </script>
+</body>
+</html>

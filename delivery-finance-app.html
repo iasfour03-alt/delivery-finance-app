@@ -1,0 +1,3154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق محاسبة الديليفري اليومي</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @media print {
+            #bottomNav,
+            header button,
+            #addCompanyModal,
+            #deleteCompanyConfirmModal,
+            #resetConfirmModal,
+            #restoreConfirmModal,
+            #installGuideModal,
+            #toastBanner {
+                display: none !important;
+            }
+            body {
+                background: #ffffff !important;
+                padding-bottom: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-24">
+    <div class="max-w-xl mx-auto px-3.5 pt-3 space-y-4">
+        <!-- Top Header & Date Navigation -->
+        <header class="bg-slate-900 text-white rounded-3xl p-4 shadow-md space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-motorcycle text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-base font-black leading-tight truncate">محاسبة الديليفري</h1>
+                            <span id="subscriptionBadge" onclick="openSubscriptionModal()" class="cursor-pointer text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0">
+                                تجربة مجانية
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">نسخة سائقي الدراجات • Rider Edition</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openSubscriptionModal()" title="الاشتراك وتفعيل Pro" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold px-2.5 py-2 rounded-xl transition flex items-center gap-1">
+                        <i class="fa-solid fa-crown"></i>
+                        <span class="hidden sm:inline">الاشتراك</span>
+                    </button>
+                    <select id="currencySelect" onchange="updateCurrency()" aria-label="اختيار العملة" class="bg-slate-800 border border-slate-700 text-white text-xs font-extrabold rounded-xl px-2.5 py-2 focus:outline-none focus:border-emerald-400">
+                        <option value="₪">₪ شيكل</option>
+                        <option value="ر.س">ر.س ريال</option>
+                        <option value="د.أ">د.أ دينار</option>
+                        <option value="ج.م">ج.م جنيه</option>
+                        <option value="د.إ">د.إ درهم</option>
+                        <option value="$">$ دولار</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-1.5 bg-white/5 border border-white/10 rounded-2xl p-1.5">
+                <button type="button" onclick="shiftActiveDate(-1)" title="اليوم السابق" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition shrink-0">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+
+                <div class="flex items-center gap-2 flex-1 justify-center min-w-0">
+                    <input
+                        type="date"
+                        id="activeDateInput"
+                        onchange="onActiveDateChange(this.value)"
+                        class="bg-transparent text-white text-xs font-extrabold focus:outline-none text-center"
+                    >
+                    <button type="button" onclick="goToToday()" class="text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 px-2 py-1 rounded-lg transition shrink-0">
+                        اليوم
+                    </button>
+                </div>
+
+                <button type="button" onclick="shiftActiveDate(1)" title="اليوم التالي" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition shrink-0">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== VIEW 1: DAILY ACCOUNTING ==================== -->
+        <main id="dailyView" class="space-y-4">
+            <!-- 1. Opening Balance Card (الرصيد الافتتاحي لليوم) -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="openingBalanceInput" class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <i class="fa-solid fa-wallet text-xs"></i>
+                        </span>
+                        <span>الرصيد الافتتاحي لليوم (العُهدة / الكاش)</span>
+                    </label>
+                    <span class="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">بداية اليوم</span>
+                </div>
+                <div class="relative flex items-center">
+                    <input
+                        type="number"
+                        id="openingBalanceInput"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        oninput="updateOpeningBalance(this.value)"
+                        class="w-full bg-slate-50 border border-slate-200 focus:border-amber-500 focus:bg-white rounded-xl py-3 px-4 text-lg font-extrabold text-slate-900 focus:outline-none transition"
+                    >
+                    <span class="currency-symbol absolute left-4 text-sm font-bold text-slate-400">₪</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1.5">المبلغ النقدي المتوفر معك في بداية اليوم قبل استلام أو تسليم أي طلبات.</p>
+            </section>
+
+            <!-- 2. Multi-Company Selector & Filter -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                            <i class="fa-solid fa-building text-xs"></i>
+                        </span>
+                        <span>شركات التوصيل والطلبات</span>
+                    </h2>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="openAddCompanyModal('add')" class="text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>شركة جديدة</span>
+                        </button>
+                        <button type="button" onclick="openAddCompanyModal('manage')" title="تعديل أو حذف الشركات" class="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1">
+                            <i class="fa-solid fa-sliders"></i>
+                            <span>إدارة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Free Tier Limit Notice (Shown only when on Free Plan) -->
+                <div id="freePlanLimitBanner" class="hidden mb-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                    <span class="text-amber-900 font-bold">
+                        <i class="fa-solid fa-circle-info text-amber-600 ml-1"></i>
+                        الخطة المجانية: حتى 15 طلباً باليوم وشركتين.
+                    </span>
+                    <button type="button" onclick="openSubscriptionModal()" class="shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded-lg">
+                        ترقية Pro
+                    </button>
+                </div>
+
+                <!-- Horizontal Company Chips -->
+                <div id="companyTabsContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+                <!-- Selected Company Summary Strip -->
+                <div id="selectedCompanyStats" class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-slate-50 rounded-xl p-2">
+                        <span class="text-[10px] font-bold text-slate-500 block">عدد الطلبات</span>
+                        <span id="compOrdersCount" class="text-sm font-black text-slate-800">0</span>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-2">
+                        <span class="text-[10px] font-bold text-slate-500 block">قيمة التوصيل</span>
+                        <span id="compDeliveryTotal" class="text-sm font-black text-emerald-600">0.00</span>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-2">
+                        <span class="text-[10px] font-bold text-slate-500 block">قيمة الطلبيات</span>
+                        <span id="compOrderValueTotal" class="text-sm font-black text-blue-700">0.00</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Add / Edit Order Form -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 id="orderFormTitle" class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                        </span>
+                        <span>تسجيل طلب جديد</span>
+                    </h2>
+                    <button type="button" id="cancelEditOrderBtn" onclick="cancelOrderEdit()" class="hidden text-xs font-bold text-slate-500 hover:text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
+                        إلغاء التعديل
+                    </button>
+                </div>
+
+                <form id="orderForm" onsubmit="handleOrderSubmit(event)" class="space-y-3">
+                    <input type="hidden" id="editOrderId" value="">
+
+                    <!-- Company for this order -->
+                    <div>
+                        <label for="orderCompanySelect" class="block text-xs font-bold text-slate-700 mb-1">الشركة / المصدر</label>
+                        <select id="orderCompanySelect" required class="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl py-2.5 px-3 text-sm font-bold text-slate-800 focus:outline-none"></select>
+                    </div>
+
+                    <!-- Order Value & Delivery Fee -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="orderValueInput" class="block text-xs font-bold text-slate-700 mb-1">قيمة الطلبية</label>
+                            <div class="relative flex items-center">
+                                <input type="number" id="orderValueInput" step="0.01" min="0" required placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-xl py-2.5 px-3 text-sm font-extrabold text-slate-900 focus:outline-none">
+                                <span class="currency-symbol absolute left-3 text-xs font-bold text-slate-400">₪</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="deliveryFeeInput" class="block text-xs font-bold text-slate-700 mb-1">قيمة التوصيل (أجرتك)</label>
+                            <div class="relative flex items-center">
+                                <input type="number" id="deliveryFeeInput" step="0.01" min="0" required placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl py-2.5 px-3 text-sm font-extrabold text-emerald-700 focus:outline-none">
+                                <span class="currency-symbol absolute left-3 text-xs font-bold text-slate-400">₪</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method & Reference/Note -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">تحصيل الطلبية</label>
+                            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                                <button type="button" id="payCashBtn" onclick="setPaymentType('cash')" class="pay-type-btn py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition">كاش</button>
+                                <button type="button" id="payOnlineBtn" onclick="setPaymentType('online')" class="pay-type-btn py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">أونلاين</button>
+                            </div>
+                            <input type="hidden" id="paymentTypeInput" value="cash">
+                        </div>
+                        <div>
+                            <label for="orderNoteInput" class="block text-xs font-bold text-slate-700 mb-1">رقم الطلب / ملاحظة</label>
+                            <input type="text" id="orderNoteInput" placeholder="اختياري..." class="w-full bg-slate-50 border border-slate-200 focus:border-slate-400 focus:bg-white rounded-xl py-2 px-3 text-xs font-semibold text-slate-800 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitOrderBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>إضافة الطلب إلى سجل اليوم</span>
+                    </button>
+                </form>
+
+                <!-- Orders List -->
+                <div class="mt-4 pt-3 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold text-slate-700">سجل الطلبات (<span id="filteredOrdersCount">0</span>)</span>
+                        <span id="filterStatusBadge" class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">جميع الشركات</span>
+                    </div>
+                    <div id="ordersListContainer" class="space-y-2 max-h-72 overflow-y-auto pr-0.5"></div>
+                </div>
+            </section>
+
+            <!-- 4. Expenses / Purchases Section (خانة المشتريات) -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
+                            <i class="fa-solid fa-receipt text-xs"></i>
+                        </span>
+                        <span>المشتريات والمصاريف اليومية</span>
+                    </h2>
+                    <span class="text-xs font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg">
+                        المجموع: <span id="expensesTotalBadge">0.00</span> <span class="currency-symbol">₪</span>
+                    </span>
+                </div>
+
+                <!-- Quick Expense Chips -->
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                    <button type="button" onclick="quickFillExpense('بنزين / وقود')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full transition">⛽ بنزين</button>
+                    <button type="button" onclick="quickFillExpense('فطور / غداء')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full transition">🍽️ وجبة</button>
+                    <button type="button" onclick="quickFillExpense('تغيير زيت الدراجة')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full transition">🛢️ زيت الدراجة</button>
+                    <button type="button" onclick="quickFillExpense('صيانة / إطارات / غسيل')" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full transition">🛠️ صيانة الدراجة</button>
+                </div>
+
+                <form id="expenseForm" onsubmit="handleExpenseSubmit(event)" class="space-y-2.5">
+                    <div class="grid grid-cols-12 gap-2">
+                        <div class="col-span-7">
+                            <input type="text" id="expenseTitleInput" required placeholder="بيان المشترى (مثال: بنزين)" class="w-full bg-slate-50 border border-slate-200 focus:border-rose-500 focus:bg-white rounded-xl py-2.5 px-3 text-xs font-bold text-slate-800 focus:outline-none">
+                        </div>
+                        <div class="col-span-5 relative flex items-center">
+                            <input type="number" id="expenseAmountInput" step="0.01" min="0.01" required placeholder="المبلغ" class="w-full bg-slate-50 border border-slate-200 focus:border-rose-500 focus:bg-white rounded-xl py-2.5 px-3 text-xs font-extrabold text-rose-700 focus:outline-none">
+                            <span class="currency-symbol absolute left-2.5 text-[11px] font-bold text-slate-400">₪</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-extrabold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs">
+                        <i class="fa-solid fa-minus-circle"></i>
+                        <span>تسجيل مشترى / مصروف</span>
+                    </button>
+                </form>
+
+                <!-- Expenses List -->
+                <div id="expensesListContainer" class="mt-3 pt-3 border-t border-slate-100 space-y-2 max-h-52 overflow-y-auto"></div>
+            </section>
+
+            <!-- 4.5 Rider Bike & Odometer Tracker (متتبع صيانة الدراجة والوقود - Rider Edition) -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center">
+                            <i class="fa-solid fa-motorcycle text-xs"></i>
+                        </span>
+                        <span>عداد الدراجة وتنبيه الصيانة</span>
+                    </h2>
+                    <span id="oilStatusBadge" class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">الحالة ممتازة</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="currentOdometerInput" class="block text-[11px] font-bold text-slate-600 mb-1">قراءة العداد الحالية (كم)</label>
+                        <input type="number" id="currentOdometerInput" min="0" placeholder="مثال: 14250" oninput="updateBikeOdometer(this.value)" class="w-full bg-slate-50 border border-slate-200 focus:border-orange-500 focus:bg-white rounded-xl py-2 px-3 text-xs font-extrabold text-slate-900 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="nextOilChangeInput" class="block text-[11px] font-bold text-slate-600 mb-1">موعد تغيير الزيت القادم (كم)</label>
+                        <input type="number" id="nextOilChangeInput" min="0" placeholder="مثال: 15000" oninput="updateBikeNextOil(this.value)" class="w-full bg-slate-50 border border-slate-200 focus:border-orange-500 focus:bg-white rounded-xl py-2 px-3 text-xs font-extrabold text-slate-900 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2 text-[11px]">
+                    <span id="remainingKmText" class="font-bold text-slate-700">أدخل قراءة العداد لتتبع موعد تغيير الزيت</span>
+                    <button type="button" onclick="logOilChangeNow()" class="shrink-0 bg-orange-600 hover:bg-orange-500 text-white font-extrabold px-2.5 py-1 rounded-lg transition">
+                        تم تغيير الزيت (+1000 كم)
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4.8 Cloud Fleet Sync & Offline Queue (الربط السحابي بالمكتب ومزامنة الطلبات) -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center">
+                            <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
+                        </span>
+                        <span>الربط السحابي بالمكتب (Fleet Sync)</span>
+                    </h2>
+                    <span id="cloudQueueBadge" class="text-[11px] font-extrabold text-cyan-800 bg-cyan-50 px-2.5 py-0.5 rounded-full">
+                        طابور: 0
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="cloudFleetIdInput" class="block text-[11px] font-bold text-slate-600 mb-1">معرّف المكتب (Fleet ID)</label>
+                        <input type="text" id="cloudFleetIdInput" placeholder="مثال: FLT-849201" oninput="updateCloudSyncConfig()" class="w-full bg-slate-50 border border-slate-200 focus:border-cyan-500 focus:bg-white rounded-xl py-2 px-3 text-xs font-mono font-extrabold text-slate-900 uppercase focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="cloudRiderNameInput" class="block text-[11px] font-bold text-slate-600 mb-1">اسم السائق لدى المكتب</label>
+                        <input type="text" id="cloudRiderNameInput" placeholder="مثال: أحمد محمود" oninput="updateCloudSyncConfig()" class="w-full bg-slate-50 border border-slate-200 focus:border-cyan-500 focus:bg-white rounded-xl py-2 px-3 text-xs font-bold text-slate-900 focus:outline-none">
+                    </div>
+                </div>
+
+                <details class="text-xs">
+                    <summary class="cursor-pointer font-bold text-slate-500 hover:text-slate-800 select-none">
+                        إعدادات endpoint المزامنة السحابية (اختياري)
+                    </summary>
+                    <div class="mt-2 space-y-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                        <input type="url" id="cloudEndpointUrlInput" placeholder="https://your-project.supabase.co/rest/v1/orders" oninput="updateCloudSyncConfig()" class="w-full bg-white border border-slate-200 rounded-xl py-1.5 px-2.5 text-[11px] font-mono text-slate-800 focus:outline-none" dir="ltr">
+                        <input type="password" id="cloudApiKeyInput" placeholder="API Key / Anon Key (اختياري)" oninput="updateCloudSyncConfig()" class="w-full bg-white border border-slate-200 rounded-xl py-1.5 px-2.5 text-[11px] font-mono text-slate-800 focus:outline-none" dir="ltr">
+                    </div>
+                </details>
+
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2 text-[11px]">
+                    <span id="cloudSyncStatusText" class="font-bold text-slate-600">العمل المحلي نشط (أدخل معرّف المكتب للمزامنة)</span>
+                    <button type="button" onclick="flushCloudSyncQueue(true)" class="shrink-0 bg-cyan-700 hover:bg-cyan-600 text-white font-extrabold px-2.5 py-1 rounded-lg transition">
+                        مزامنة الآن
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4.9 End-of-Day Cash & Custody Settlement Summary (ملخص تصفية العُهد والكاش نهاية اليوم) -->
+            <section class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-extrabold flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+                            <i class="fa-solid fa-cash-register text-xs"></i>
+                        </span>
+                        <span>تصفية الكاش والعُهدة (<span id="summaryDateLabel"></span>)</span>
+                    </h2>
+                    <button type="button" onclick="shareDailyReportWhatsApp()" class="text-[11px] font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                        <i class="fa-brands fa-whatsapp"></i>
+                        <span>إرسال الملخص</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-2.5">
+                        <span class="text-[10px] text-slate-400 block">الرصيد الافتتاحي</span>
+                        <span id="summaryOpeningBalance" class="font-black text-amber-300 mt-0.5 block">0.00</span>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-2.5">
+                        <span class="text-[10px] text-slate-400 block">تحصيل طلبات الكاش</span>
+                        <span id="summaryCashOrders" class="font-black text-blue-300 mt-0.5 block">0.00</span>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-2.5">
+                        <span class="text-[10px] text-slate-400 block">مجموع قيمة التوصيل</span>
+                        <span id="totalDeliverySummary" class="font-black text-emerald-300 mt-0.5 block">0.00</span>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-2.5">
+                        <span class="text-[10px] text-slate-400 block">مجموع قيمة الطلبيات</span>
+                        <span id="totalOrdersValueSummary" class="font-black text-slate-200 mt-0.5 block">0.00</span>
+                    </div>
+                </div>
+
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-300 font-bold">المشتريات والمصاريف اليومية:</span>
+                        <span id="summaryExpenses" class="font-extrabold text-rose-300">- 0.00</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-300 font-bold">صافي ربح اليوم (التوصيل - المصاريف):</span>
+                        <span id="summaryNetProfit" class="font-black text-emerald-300">0.00</span>
+                    </div>
+                    <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+                        <span class="font-extrabold text-white">الكاش المتوقع في الجيب / للتسليم:</span>
+                        <span id="summaryExpectedCash" class="text-base font-black text-amber-300">0.00</span>
+                    </div>
+                </div>
+
+                <div id="companiesBreakdownList" class="space-y-1.5"></div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="closeDayAndStartNext()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-forward-step"></i>
+                        <span>إغلاق اليوم وترحيل الكاش</span>
+                    </button>
+                    <button type="button" onclick="openResetModal()" class="bg-rose-600/90 hover:bg-rose-600 text-white font-extrabold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>تصفير اليوم</span>
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- ==================== VIEW 2: MONTHLY REPORT ==================== -->
+        <main id="monthlyView" class="hidden space-y-4">
+            <!-- Pro Lock Overlay Banner if Free Plan -->
+            <section id="monthlyProNotice" class="hidden bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-xs font-black">التقرير الشهري المتقدم ومشاركة الملخص من ميزات Rider Pro</h3>
+                    <p class="text-[11px] font-bold opacity-90 mt-0.5">فعّل اشتراكك الشهري لفتح التقارير الشهرية الكاملة والنسخ الاحتياطي.</p>
+                </div>
+                <button type="button" onclick="openSubscriptionModal()" class="shrink-0 bg-slate-950 text-white font-extrabold text-xs px-3 py-2 rounded-xl">
+                    تفعيل الآن
+                </button>
+            </section>
+
+            <!-- Month Selector & Actions -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                            <i class="fa-solid fa-calendar-days text-xs"></i>
+                        </span>
+                        <span>تقرير الشهر</span>
+                    </h2>
+                    <input type="month" id="monthPickerInput" onchange="renderMonthlyReport()" class="bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl py-1.5 px-3 text-xs font-extrabold text-slate-800 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="shareMonthlyReportWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                        <span>مشاركة التقرير الشهري</span>
+                    </button>
+                    <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-print text-xs"></i>
+                        <span>طباعة / حفظ PDF</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Monthly Key KPIs -->
+            <section class="grid grid-cols-2 gap-2.5">
+                <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-3.5 shadow-sm">
+                    <span class="text-[11px] font-bold text-emerald-100 block">صافي الربح الشهري</span>
+                    <span id="monthlyNetProfit" class="text-lg font-black mt-0.5 block">0.00</span>
+                    <span class="text-[10px] text-emerald-100/80">التوصيل ناقص المشتريات</span>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+                    <span class="text-[11px] font-bold text-slate-500 block">مجموع قيمة التوصيل</span>
+                    <span id="monthlyTotalDelivery" class="text-lg font-black text-emerald-600 mt-0.5 block">0.00</span>
+                    <span class="text-[10px] text-slate-400">أجور التوصيل المحققة</span>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+                    <span class="text-[11px] font-bold text-slate-500 block">مجموع قيمة الطلبيات</span>
+                    <span id="monthlyTotalOrdersValue" class="text-lg font-black text-blue-700 mt-0.5 block">0.00</span>
+                    <span class="text-[10px] text-slate-400">إجمالي قيمة الطلبات</span>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+                    <span class="text-[11px] font-bold text-slate-500 block">مجموع المشتريات</span>
+                    <span id="monthlyTotalExpenses" class="text-lg font-black text-rose-600 mt-0.5 block">0.00</span>
+                    <span class="text-[10px] text-slate-400">المصاريف والبنزين والوجبات</span>
+                </div>
+            </section>
+
+            <!-- Monthly Activity Counters -->
+            <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-50 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-slate-500 block">أيام النشاط</span>
+                    <span id="monthlyActiveDaysCount" class="text-sm font-black text-slate-800">0</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-slate-500 block">إجمالي الطلبات</span>
+                    <span id="monthlyOrdersCount" class="text-sm font-black text-blue-700">0</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-slate-500 block">عدد المشتريات</span>
+                    <span id="monthlyExpensesCount" class="text-sm font-black text-rose-600">0</span>
+                </div>
+            </section>
+
+            <!-- Monthly Per-Company Breakdown -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <h3 class="text-sm font-extrabold text-slate-800 mb-2.5 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-indigo-600 text-xs"></i>
+                    <span>أداء الشركات خلال الشهر</span>
+                </h3>
+                <div id="monthlyCompaniesBreakdown" class="space-y-2"></div>
+            </section>
+
+            <!-- Monthly Transactions Log with Filters -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-slate-700 text-xs"></i>
+                        <span>سجل كافة الحركات (<span id="monthlyTxCount">0</span>)</span>
+                    </h3>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="monthlyTxTypeFilter" onchange="renderMonthlyReport()" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-bold text-slate-700 focus:outline-none">
+                        <option value="ALL">كل الحركات (طلبات + مشتريات)</option>
+                        <option value="ORDER">الطلبات فقط</option>
+                        <option value="EXPENSE">المشتريات فقط</option>
+                    </select>
+                    <select id="monthlyCompanyFilter" onchange="renderMonthlyReport()" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-bold text-slate-700 focus:outline-none">
+                        <option value="ALL">كل الشركات</option>
+                    </select>
+                </div>
+
+                <div id="monthlyTransactionsList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+            </section>
+        </main>
+
+        <!-- 6. Backup & Restore Section (النسخ الاحتياطي واستعادة البيانات) -->
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center">
+                        <i class="fa-solid fa-shield-halved text-xs"></i>
+                    </span>
+                    <span>النسخ الاحتياطي واستعادة البيانات</span>
+                </h2>
+                <span id="backupSummaryStats" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full">0 يوم • 0 شركة</span>
+            </div>
+
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+                احفظ نسخة احتياطية كاملة بجميع الأيام، الطلبات، المشتريات، والشركات لتفادي فقدانها عند تغيير الهاتف أو مسح بيانات المتصفح.
+            </p>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="downloadBackupJson()" class="bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-download text-xs"></i>
+                    <span>تحميل نسخة (JSON)</span>
+                </button>
+                <button type="button" onclick="triggerBackupFilePicker()" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-upload text-xs"></i>
+                    <span>استعادة من ملف</span>
+                </button>
+                <input type="file" id="backupFileInput" accept=".json,application/json,text/plain" onchange="handleBackupFileSelected(event)" class="hidden">
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+                <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                    <label for="backupTextBox" class="text-[11px] font-extrabold text-slate-700">نسخ أو لصق كود النسخة الاحتياطية مباشرة:</label>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="shareBackupViaWhatsApp()" class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <i class="fa-brands fa-whatsapp"></i>
+                            <span>إرسال عبر واتساب</span>
+                        </button>
+                        <button type="button" onclick="copyBackupTextToClipboard()" class="text-[11px] font-bold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>نسخ الكود</span>
+                        </button>
+                    </div>
+                </div>
+                <textarea
+                    id="backupTextBox"
+                    rows="3"
+                    placeholder="اضغط (تحميل نسخة) أو (نسخ الكود) لحفظ نسختك، أو الصق كود نسخة سابقة هنا ثم اضغط (استعادة من النص)..."
+                    class="w-full bg-slate-50 border border-slate-200 focus:border-teal-500 focus:bg-white rounded-xl p-2.5 text-[11px] font-mono text-slate-700 focus:outline-none"
+                ></textarea>
+                <button type="button" onclick="restoreBackupFromTextBox()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+                    <span>استعادة البيانات من النص أعلاه</span>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav id="bottomNav" class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-40">
+        <div class="max-w-xl mx-auto px-4 py-2 grid grid-cols-2 gap-2">
+            <button type="button" id="navDailyBtn" onclick="switchMainTab('daily')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-extrabold text-slate-900 bg-slate-100 transition">
+                <i class="fa-solid fa-calendar-day"></i>
+                <span>الحساب اليومي</span>
+            </button>
+            <button type="button" id="navMonthlyBtn" onclick="switchMainTab('monthly')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-extrabold text-slate-500 hover:bg-slate-50 transition">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>التقرير الشهري</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Add / Edit / Manage Companies Modal -->
+    <div id="addCompanyModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h3 id="companyModalTitle" class="font-extrabold text-base text-slate-800">إدارة شركات التوصيل</h3>
+                <button type="button" onclick="closeAddCompanyModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddCompany(event)" class="space-y-3">
+                <input type="hidden" id="editingCompanyId" value="">
+                <div class="flex items-center justify-between">
+                    <label for="newCompanyNameInput" id="companyFormLabel" class="block text-xs font-bold text-slate-700">اسم الشركة أو المصدر</label>
+                    <button type="button" id="cancelEditCompanyBtn" onclick="resetCompanyEditorForm()" class="hidden text-[11px] font-bold text-slate-500 hover:text-slate-800 bg-slate-100 px-2 py-0.5 rounded">إلغاء التعديل</button>
+                </div>
+                <input type="text" id="newCompanyNameInput" required placeholder="مثال: هنقرستيشن، مطعم الشام..." class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-800 focus:outline-none">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">لون مميز للشركة</label>
+                    <div id="colorPickerContainer" class="flex items-center gap-2"></div>
+                    <input type="hidden" id="selectedCompanyColor" value="#2563eb">
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="submit" id="saveCompanySubmitBtn" class="flex-1 bg-blue-700 hover:bg-blue-600 text-white font-extrabold py-2.5 rounded-xl text-sm">حفظ الشركة</button>
+                    <button type="button" onclick="closeAddCompanyModal()" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إغلاق</button>
+                </div>
+            </form>
+
+            <!-- Existing Companies List with Edit & Delete Options -->
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-slate-700">قائمة الشركات (<span id="modalCompaniesCount">0</span>)</span>
+                    <span class="text-[10px] text-slate-400">تعديل أو حذف فوري للقائمة</span>
+                </div>
+                <div id="manageCompaniesList" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Company Confirmation Modal -->
+    <div id="deleteCompanyConfirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-base text-slate-900">حذف الشركة؟</h3>
+                <p class="text-xs text-slate-500 mt-1">هل أنت متأكد من حذف شركة <span id="deleteCompanyTargetName" class="font-extrabold text-slate-800"></span>؟ ستبقى الطلبات السابقة محفوظة في السجل.</p>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" id="confirmDeleteCompanyBtn" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-extrabold py-2.5 rounded-xl text-sm">نعم، حذف</button>
+                <button type="button" onclick="closeDeleteCompanyModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm">تراجع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Day Confirmation Modal -->
+    <div id="resetConfirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-base text-slate-900">تصفير بيانات هذا اليوم؟</h3>
+                <p class="text-xs text-slate-500 mt-1">سيتم حذف الطلبات والمشتريات والرصيد الافتتاحي لليوم المحدد (<span id="resetTargetDateLabel" class="font-bold text-slate-700"></span>) فقط، ولن تتأثر الأيام الأخرى.</p>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" onclick="confirmResetDay()" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-extrabold py-2.5 rounded-xl text-sm">نعم، تصفير اليوم</button>
+                <button type="button" onclick="closeResetModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm">تراجع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restore Backup Confirmation Modal -->
+    <div id="restoreConfirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-base text-slate-900">استعادة النسخة الاحتياطية؟</h3>
+                <p id="restoreBackupSummaryText" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+                <p class="text-[11px] text-rose-600 font-bold mt-1.5">سيتم استبدال البيانات الحالية في التطبيق ببيانات هذه النسخة.</p>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" id="confirmRestoreBackupBtn" class="flex-1 bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-2.5 rounded-xl text-sm">نعم، استعادة</button>
+                <button type="button" onclick="closeRestoreConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm">تراجع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-xl z-50 hidden transition"></div>
+
+    <!-- Install / APK Guide Modal -->
+    <div id="installGuideModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3 text-right">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h3 class="font-extrabold text-sm text-slate-900">تثبيت التطبيق واستخراج ملف APK</h3>
+                <button type="button" onclick="closeInstallGuide()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                <strong>الطريقة الفورية على هاتفك:</strong> افتح رابط التطبيق في متصفح Chrome على الأندرويد، اضغط على النقاط الثلاث <strong>(⋮)</strong> في الأعلى ثم اختر <strong>"تثبيت التطبيق"</strong> ليصبح تطبيقاً مستقلاً على شاشتك.
+            </p>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 text-[11px] text-slate-700 leading-relaxed">
+                <p class="font-extrabold text-slate-900">ملفات PWA الجاهزة لتوليد APK عبر PWABuilder:</p>
+                <p>1. حمّل الملفات الثلاثة التالية وارفعها مع <code>index.html</code> في نفس المجلد بمستودعك في GitHub:</p>
+                <div class="grid grid-cols-1 gap-1.5">
+                    <button type="button" onclick="downloadAppIconPng()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-image"></i>
+                        <span>1. تحميل الأيقونة (icon-512.png)</span>
+                    </button>
+                    <button type="button" onclick="downloadManifestJsonFile()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-file-code"></i>
+                        <span>2. تحميل ملف التعريف (manifest.json)</span>
+                    </button>
+                    <button type="button" onclick="downloadServiceWorkerJsFile()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-gears"></i>
+                        <span>3. تحميل Service Worker (sw.js)</span>
+                    </button>
+                </div>
+                <p>2. افتح <strong>pwabuilder.com</strong> وأدخل رابط موقعك ثم اضغط <strong>حزمة للمتاجر (Package for stores) > Android</strong> لتحميل ملف الـ <strong>APK</strong> (ووقّعه إن كان بصيغة unsigned).</p>
+            </div>
+            <button type="button" onclick="closeInstallGuide()" class="w-full bg-slate-900 text-white font-extrabold py-2.5 rounded-xl text-xs">حسناً</button>
+        </div>
+    </div>
+
+    <!-- Subscription & Activation Modal (نظام الاشتراكات الشهري وأكواد التفعيل) -->
+    <div id="subscriptionModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 text-right my-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                        <i class="fa-solid fa-crown"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-extrabold text-sm text-slate-900">اشتراك Rider Pro الشهري</h3>
+                        <p class="text-[11px] text-slate-500">نسخة سائقي الدراجات المحترفين</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSubscriptionModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Current Subscription Status Card -->
+            <div id="subStatusCard" class="rounded-2xl p-3.5 border bg-slate-50 border-slate-200 space-y-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-slate-700">حالة الاشتراك الحالية:</span>
+                    <span id="subModalStatusBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">فترة تجريبية</span>
+                </div>
+                <p id="subModalExpiryText" class="text-[11px] text-slate-600 font-semibold"></p>
+            </div>
+
+            <!-- Device ID Box -->
+            <div class="bg-slate-900 text-white rounded-2xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] text-slate-300 font-bold">معرّف جهازك الخاص (أرسله للإدارة للتفعيل):</span>
+                    <button type="button" onclick="copyDeviceId()" class="text-[11px] font-extrabold bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded-lg">
+                        <i class="fa-regular fa-copy ml-1"></i>نسخ
+                    </button>
+                </div>
+                <div id="deviceIdDisplay" class="font-mono text-sm font-black tracking-wider text-amber-300 select-all">RDR-000000</div>
+            </div>
+
+            <!-- Pro Features Checklist -->
+            <div class="space-y-1.5 text-xs text-slate-700">
+                <p class="font-extrabold text-slate-900">مزايا باقة Rider Pro الشهرية:</p>
+                <div class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>عدد غير محدود من الطلبات اليومية والشركات</span></div>
+                <div class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>تقارير شهرية كاملة + مشاركة واتساب وطباعة PDF</span></div>
+                <div class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>نسخ احتياطي واستعادة كاملة للبيانات</span></div>
+            </div>
+
+            <!-- Activation Code Form -->
+            <form onsubmit="handleActivateCode(event)" class="space-y-2 pt-2 border-t border-slate-100">
+                <label for="activationCodeInput" class="block text-xs font-extrabold text-slate-800">لديك كود تفعيل شهري / سنوي؟ أدخله هنا:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="activationCodeInput" required placeholder="مثال: PRO-30D-XXXX" class="flex-1 bg-slate-50 border border-slate-200 focus:border-amber-500 rounded-xl py-2.5 px-3 text-xs font-mono font-extrabold text-slate-900 uppercase focus:outline-none">
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs shrink-0">
+                        تفعيل
+                    </button>
+                </div>
+            </form>
+
+            <!-- Request Subscription via WhatsApp -->
+            <button type="button" onclick="requestSubscriptionWhatsApp()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                <i class="fa-brands fa-whatsapp text-sm"></i>
+                <span>طلب كود الاشتراك عبر واتساب</span>
+            </button>
+
+            <!-- Owner / Admin License Generator (Collapsible for App Owner) -->
+            <details class="pt-2 border-t border-slate-100 text-xs">
+                <summary class="cursor-pointer font-bold text-slate-500 hover:text-slate-800 select-none">
+                    <i class="fa-solid fa-key ml-1"></i> لوحة الإدارة: توليد كود تفعيل لمشترك
+                </summary>
+                <div class="mt-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <input type="text" id="adminTargetDeviceInput" placeholder="أدخل معرّف جهاز المشترك (RDR-...)" class="w-full bg-white border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-mono">
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="adminPlanDurationSelect" class="bg-white border border-slate-200 rounded-xl py-2 px-2.5 text-xs font-bold">
+                            <option value="30">اشتراك شهري (30 يوم)</option>
+                            <option value="90">اشتراك ربع سنوي (90 يوم)</option>
+                            <option value="365">اشتراك سنوي (365 يوم)</option>
+                        </select>
+                        <button type="button" onclick="generateAdminLicenseCode()" class="bg-slate-900 text-white font-extrabold rounded-xl py-2 px-2.5 text-xs">
+                            توليد الكود
+                        </button>
+                    </div>
+                    <div id="generatedAdminCodeOutput" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs font-black p-2 rounded-xl text-center select-all"></div>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'delivery_finance_v2_state';
+        const LEGACY_STORAGE_KEY = 'delivery_finance_v1_state';
+        const SUBSCRIPTION_STORAGE_KEY = 'delivery_rider_subscription_v1';
+        const FREE_DAILY_ORDERS_LIMIT = 15;
+        const FREE_COMPANIES_LIMIT = 2;
+        const TRIAL_DAYS = 7;
+
+        const DEFAULT_COMPANIES = [
+            { id: 'comp_1', name: 'شركة التوصيل الرئيسية', color: '#2563eb' },
+            { id: 'comp_2', name: 'طلبات مباشرة', color: '#059669' }
+        ];
+
+        const COMPANY_COLORS = [
+            '#2563eb',
+            '#059669',
+            '#d97706',
+            '#7c3aed',
+            '#db2777',
+            '#0d9488'
+        ];
+
+        function getTodayISO() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function shiftDateByDays(isoDate, deltaDays) {
+            const parts = String(isoDate || getTodayISO()).split('-').map(Number);
+            const dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+            dt.setDate(dt.getDate() + deltaDays);
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        let currentActiveDate = getTodayISO();
+        let activeTabView = 'daily';
+
+        let appState = {
+            currency: '₪',
+            selectedFilterCompany: 'ALL',
+            companies: [...DEFAULT_COMPANIES],
+            days: {},
+            bike: {
+                odometer: 0,
+                nextOilChange: 1000
+            },
+            cloudSync: {
+                fleetId: '',
+                riderName: '',
+                endpointUrl: '',
+                apiKey: '',
+                pendingQueue: [],
+                lastSyncedAt: null
+            }
+        };
+
+        let subscriptionState = {
+            deviceId: '',
+            trialStartDate: getTodayISO(),
+            proExpiresAt: null,
+            usedCodes: []
+        };
+
+        function generateDeviceId() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = 'RDR-';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function computeLicenseSignature(deviceId, daysCount) {
+            const cleanId = String(deviceId || '').trim().toUpperCase();
+            const secretSalt = 'RIDER_PRO_2026_SAAS';
+            const raw = `${cleanId}|${daysCount}|${secretSalt}`;
+            let hash = 0;
+            for (let i = 0; i < raw.length; i++) {
+                hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+                hash |= 0;
+            }
+            return Math.abs(hash).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+        }
+
+        function loadSubscriptionState() {
+            try {
+                const raw = localStorage.getItem(SUBSCRIPTION_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    subscriptionState = {
+                        deviceId: parsed.deviceId || generateDeviceId(),
+                        trialStartDate: parsed.trialStartDate || getTodayISO(),
+                        proExpiresAt: parsed.proExpiresAt || null,
+                        usedCodes: Array.isArray(parsed.usedCodes) ? parsed.usedCodes : []
+                    };
+                } else {
+                    subscriptionState = {
+                        deviceId: generateDeviceId(),
+                        trialStartDate: getTodayISO(),
+                        proExpiresAt: null,
+                        usedCodes: []
+                    };
+                    saveSubscriptionState();
+                }
+            } catch (e) {
+                subscriptionState = {
+                    deviceId: generateDeviceId(),
+                    trialStartDate: getTodayISO(),
+                    proExpiresAt: null,
+                    usedCodes: []
+                };
+            }
+        }
+
+        function saveSubscriptionState() {
+            try {
+                localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, JSON.stringify(subscriptionState));
+            } catch (e) {
+                console.error('Subscription save error:', e);
+            }
+        }
+
+        function getSubscriptionStatus() {
+            const today = getTodayISO();
+            if (subscriptionState.proExpiresAt && subscriptionState.proExpiresAt >= today) {
+                const daysLeft = Math.max(1, Math.round((new Date(subscriptionState.proExpiresAt) - new Date(today)) / 86400000));
+                return {
+                    isPro: true,
+                    mode: 'PRO',
+                    daysLeft,
+                    expiresAt: subscriptionState.proExpiresAt
+                };
+            }
+
+            const trialEnd = shiftDateByDays(subscriptionState.trialStartDate, TRIAL_DAYS);
+            if (trialEnd >= today) {
+                const daysLeft = Math.max(1, Math.round((new Date(trialEnd) - new Date(today)) / 86400000));
+                return {
+                    isPro: true,
+                    mode: 'TRIAL',
+                    daysLeft,
+                    expiresAt: trialEnd
+                };
+            }
+
+            return {
+                isPro: false,
+                mode: 'FREE',
+                daysLeft: 0,
+                expiresAt: null
+            };
+        }
+
+        function updateSubscriptionUI() {
+            const status = getSubscriptionStatus();
+            const topBadge = document.getElementById('subscriptionBadge');
+            const freeBanner = document.getElementById('freePlanLimitBanner');
+            const monthlyNotice = document.getElementById('monthlyProNotice');
+            const modalBadge = document.getElementById('subModalStatusBadge');
+            const modalExpiry = document.getElementById('subModalExpiryText');
+            const deviceDisplay = document.getElementById('deviceIdDisplay');
+
+            if (deviceDisplay) deviceDisplay.textContent = subscriptionState.deviceId;
+
+            if (status.mode === 'PRO') {
+                if (topBadge) {
+                    topBadge.textContent = `PRO (${status.daysLeft} يوم)`;
+                    topBadge.className = 'cursor-pointer text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0';
+                }
+                if (freeBanner) freeBanner.classList.add('hidden');
+                if (monthlyNotice) monthlyNotice.classList.add('hidden');
+                if (modalBadge) {
+                    modalBadge.textContent = 'اشتراك Pro نشط';
+                    modalBadge.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                }
+                if (modalExpiry) modalExpiry.textContent = `اشتراكك ساري المفعول حتى تاريخ ${status.expiresAt} (متبقي ${status.daysLeft} يوم).`;
+            } else if (status.mode === 'TRIAL') {
+                if (topBadge) {
+                    topBadge.textContent = `تجربة (${status.daysLeft} أيام)`;
+                    topBadge.className = 'cursor-pointer text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0';
+                }
+                if (freeBanner) freeBanner.classList.add('hidden');
+                if (monthlyNotice) monthlyNotice.classList.add('hidden');
+                if (modalBadge) {
+                    modalBadge.textContent = 'فترة تجريبية مجانية';
+                    modalBadge.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                }
+                if (modalExpiry) modalExpiry.textContent = `تنتهي الفترة التجريبية المجانية بتاريخ ${status.expiresAt} (متبقي ${status.daysLeft} يوم).`;
+            } else {
+                if (topBadge) {
+                    topBadge.textContent = 'خطة مجانية';
+                    topBadge.className = 'cursor-pointer text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600 shrink-0';
+                }
+                if (freeBanner) freeBanner.classList.remove('hidden');
+                if (monthlyNotice) monthlyNotice.classList.remove('hidden');
+                if (modalBadge) {
+                    modalBadge.textContent = 'الخطة المجانية (محدودة)';
+                    modalBadge.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800';
+                }
+                if (modalExpiry) modalExpiry.textContent = 'انتهت الفترة التجريبية. فعّل اشتراك Rider Pro لفتح الطلبات والشركات غير المحدودة والتقارير الشهرية.';
+            }
+        }
+
+        function openSubscriptionModal() {
+            updateSubscriptionUI();
+            const adminTarget = document.getElementById('adminTargetDeviceInput');
+            if (adminTarget && !adminTarget.value) {
+                adminTarget.value = subscriptionState.deviceId;
+            }
+            const modal = document.getElementById('subscriptionModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeSubscriptionModal() {
+            const modal = document.getElementById('subscriptionModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function copyDeviceId() {
+            const text = subscriptionState.deviceId;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast('تم نسخ معرّف الجهاز')).catch(() => fallbackCopyText(text));
+            } else {
+                fallbackCopyText(text);
+            }
+        }
+
+        function requestSubscriptionWhatsApp() {
+            const msg = `مرحباً، أرغب بالاشتراك في باقة *Rider Pro الشهرية* لتطبيق محاسبة الديليفري.\nمعرّف جهازي هو: *${subscriptionState.deviceId}*`;
+            shareTextViaWhatsAppOrCopy(msg);
+        }
+
+        function generateAdminLicenseCode() {
+            const targetInput = document.getElementById('adminTargetDeviceInput');
+            const durationSelect = document.getElementById('adminPlanDurationSelect');
+            const outEl = document.getElementById('generatedAdminCodeOutput');
+            const deviceId = targetInput ? targetInput.value.trim().toUpperCase() : '';
+            const days = parseInt(durationSelect ? durationSelect.value : '30', 10) || 30;
+
+            if (!deviceId) {
+                showToast('أدخل معرّف جهاز المشترك أولاً');
+                return;
+            }
+
+            const sig = computeLicenseSignature(deviceId, days);
+            const code = `PRO-${days}D-${sig}`;
+            if (outEl) {
+                outEl.textContent = code;
+                outEl.classList.remove('hidden');
+            }
+            showToast('تم توليد كود التفعيل');
+        }
+
+        function handleActivateCode(e) {
+            e.preventDefault();
+            const input = document.getElementById('activationCodeInput');
+            const code = input ? input.value.trim().toUpperCase() : '';
+            if (!code) return;
+
+            if (subscriptionState.usedCodes.includes(code)) {
+                showToast('تم استخدام هذا الكود مسبقاً على هذا الجهاز');
+                return;
+            }
+
+            const match = code.match(/^PRO-(30|90|365)D-([A-Z0-9]{6})$/);
+            if (!match) {
+                showToast('صيغة كود التفعيل غير صحيحة');
+                return;
+            }
+
+            const days = parseInt(match[1], 10);
+            const expectedSig = computeLicenseSignature(subscriptionState.deviceId, days);
+            if (match[2] !== expectedSig) {
+                showToast('كود التفعيل غير مطابق لمعرّف هذا الجهاز');
+                return;
+            }
+
+            const today = getTodayISO();
+            const baseDate = (subscriptionState.proExpiresAt && subscriptionState.proExpiresAt > today)
+                ? subscriptionState.proExpiresAt
+                : today;
+
+            subscriptionState.proExpiresAt = shiftDateByDays(baseDate, days);
+            subscriptionState.usedCodes.push(code);
+            saveSubscriptionState();
+            updateSubscriptionUI();
+            if (input) input.value = '';
+            showToast(`تم تفعيل اشتراك Rider Pro لمدة ${days} يوماً بنجاح!`);
+        }
+
+        // ==================== RIDER BIKE ODOMETER & OIL TRACKER ====================
+        function updateBikeOdometer(val) {
+            if (!appState.bike) appState.bike = { odometer: 0, nextOilChange: 1000 };
+            appState.bike.odometer = Math.max(0, parseFloat(val) || 0);
+            saveState();
+            renderBikeTrackerUI();
+        }
+
+        function updateBikeNextOil(val) {
+            if (!appState.bike) appState.bike = { odometer: 0, nextOilChange: 1000 };
+            appState.bike.nextOilChange = Math.max(0, parseFloat(val) || 0);
+            saveState();
+            renderBikeTrackerUI();
+        }
+
+        function logOilChangeNow() {
+            if (!appState.bike) appState.bike = { odometer: 0, nextOilChange: 1000 };
+            const current = Number(appState.bike.odometer) || 0;
+            appState.bike.nextOilChange = current + 1000;
+            const nextInput = document.getElementById('nextOilChangeInput');
+            if (nextInput) nextInput.value = appState.bike.nextOilChange;
+            saveState();
+            renderBikeTrackerUI();
+            showToast(`تم ضبط موعد تغيير الزيت القادم عند ${appState.bike.nextOilChange} كم`);
+        }
+
+        function renderBikeTrackerUI() {
+            const bike = appState.bike || { odometer: 0, nextOilChange: 1000 };
+            const odoInput = document.getElementById('currentOdometerInput');
+            const nextInput = document.getElementById('nextOilChangeInput');
+            const statusBadge = document.getElementById('oilStatusBadge');
+            const remText = document.getElementById('remainingKmText');
+
+            if (odoInput && document.activeElement !== odoInput) {
+                odoInput.value = bike.odometer > 0 ? bike.odometer : '';
+            }
+            if (nextInput && document.activeElement !== nextInput) {
+                nextInput.value = bike.nextOilChange > 0 ? bike.nextOilChange : '';
+            }
+
+            if (!statusBadge || !remText) return;
+            if (!bike.odometer || !bike.nextOilChange) {
+                statusBadge.textContent = 'بانتظار القراءة';
+                statusBadge.className = 'text-[11px] font-extrabold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full';
+                remText.textContent = 'أدخل قراءة العداد لتتبع موعد تغيير الزيت';
+                return;
+            }
+
+            const remaining = bike.nextOilChange - bike.odometer;
+            if (remaining <= 0) {
+                statusBadge.textContent = 'تجاوزت الموعد!';
+                statusBadge.className = 'text-[11px] font-extrabold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full';
+                remText.textContent = `تجاوزت موعد تغيير الزيت بـ ${Math.abs(remaining)} كم!`;
+            } else if (remaining <= 150) {
+                statusBadge.textContent = 'اقترب التغيير';
+                statusBadge.className = 'text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full';
+                remText.textContent = `متبقي ${remaining} كم فقط لتغيير الزيت القادم.`;
+            } else {
+                statusBadge.textContent = 'الحالة ممتازة';
+                statusBadge.className = 'text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full';
+                remText.textContent = `متبقي ${remaining} كم حتى موعد تغيير الزيت القادم.`;
+            }
+        }
+
+        // ==================== CLOUD FLEET SYNC & OFFLINE QUEUE ====================
+        function applyInviteParamsFromUrl() {
+            try {
+                const params = new URLSearchParams(window.location.search || '');
+                const invitedFleetId = (params.get('fleetId') || '').trim().toUpperCase();
+                const invitedRiderName = (params.get('riderName') || '').trim();
+                if (!invitedFleetId) return false;
+
+                const cs = ensureCloudSyncState();
+                let changed = false;
+                if (cs.fleetId !== invitedFleetId) {
+                    cs.fleetId = invitedFleetId;
+                    changed = true;
+                }
+                if (invitedRiderName && !cs.riderName) {
+                    cs.riderName = invitedRiderName;
+                    changed = true;
+                }
+                if (changed) {
+                    saveState();
+                }
+                return changed;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function ensureCloudSyncState() {
+            if (!appState.cloudSync || typeof appState.cloudSync !== 'object') {
+                appState.cloudSync = {
+                    fleetId: '',
+                    riderName: '',
+                    endpointUrl: '',
+                    apiKey: '',
+                    pendingQueue: [],
+                    lastSyncedAt: null
+                };
+            }
+            if (!Array.isArray(appState.cloudSync.pendingQueue)) {
+                appState.cloudSync.pendingQueue = [];
+            }
+            return appState.cloudSync;
+        }
+
+        function updateCloudSyncConfig() {
+            const cs = ensureCloudSyncState();
+            const fleetEl = document.getElementById('cloudFleetIdInput');
+            const riderEl = document.getElementById('cloudRiderNameInput');
+            const urlEl = document.getElementById('cloudEndpointUrlInput');
+            const keyEl = document.getElementById('cloudApiKeyInput');
+
+            cs.fleetId = fleetEl ? fleetEl.value.trim().toUpperCase() : cs.fleetId;
+            cs.riderName = riderEl ? riderEl.value.trim() : cs.riderName;
+            cs.endpointUrl = urlEl ? urlEl.value.trim() : cs.endpointUrl;
+            cs.apiKey = keyEl ? keyEl.value.trim() : cs.apiKey;
+
+            saveState();
+            renderCloudSyncUI();
+        }
+
+        function renderCloudSyncUI() {
+            const cs = ensureCloudSyncState();
+            const fleetEl = document.getElementById('cloudFleetIdInput');
+            const riderEl = document.getElementById('cloudRiderNameInput');
+            const urlEl = document.getElementById('cloudEndpointUrlInput');
+            const keyEl = document.getElementById('cloudApiKeyInput');
+            const badgeEl = document.getElementById('cloudQueueBadge');
+            const statusEl = document.getElementById('cloudSyncStatusText');
+
+            if (fleetEl && document.activeElement !== fleetEl) fleetEl.value = cs.fleetId || '';
+            if (riderEl && document.activeElement !== riderEl) riderEl.value = cs.riderName || '';
+            if (urlEl && document.activeElement !== urlEl) urlEl.value = cs.endpointUrl || '';
+            if (keyEl && document.activeElement !== keyEl) keyEl.value = cs.apiKey || '';
+
+            const queueLen = cs.pendingQueue.length;
+            if (badgeEl) {
+                badgeEl.textContent = `طابور: ${queueLen}`;
+                badgeEl.className = queueLen > 0
+                    ? 'text-[11px] font-extrabold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full'
+                    : 'text-[11px] font-extrabold text-cyan-800 bg-cyan-50 px-2.5 py-0.5 rounded-full';
+            }
+
+            if (statusEl) {
+                if (!cs.fleetId) {
+                    statusEl.textContent = 'العمل المحلي نشط (أدخل معرّف المكتب للربط)';
+                } else if (queueLen > 0) {
+                    statusEl.textContent = `بانتظار مزامنة ${queueLen} حركة للمكتب (${cs.fleetId})`;
+                } else if (cs.lastSyncedAt) {
+                    statusEl.textContent = `متصل بالمكتب (${cs.fleetId}) • آخر مزامنة ${cs.lastSyncedAt}`;
+                } else {
+                    statusEl.textContent = `مرتبط بالمكتب (${cs.fleetId}) • جاهز للمزامنة`;
+                }
+            }
+        }
+
+        function enqueueCloudEvent(eventType, payloadData) {
+            const cs = ensureCloudSyncState();
+            if (!cs.fleetId) return;
+
+            cs.pendingQueue.push({
+                queueId: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                eventType,
+                fleetId: cs.fleetId,
+                riderName: cs.riderName || '',
+                deviceId: subscriptionState.deviceId || '',
+                dateIso: currentActiveDate,
+                createdAt: new Date().toISOString(),
+                payload: payloadData
+            });
+            saveState();
+            renderCloudSyncUI();
+            flushCloudSyncQueue(false);
+        }
+
+        async function postSyncBatchToEndpoint(endpointUrl, apiKey, items) {
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            if (apiKey) {
+                headers['apikey'] = apiKey;
+                headers['Authorization'] = `Bearer ${apiKey}`;
+            }
+
+            const response = await fetch(endpointUrl, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    fleet_id: items[0]?.fleetId || '',
+                    events: items
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`Sync HTTP ${response.status}`);
+            }
+        }
+
+        async function flushCloudSyncQueue(isManualTrigger) {
+            const cs = ensureCloudSyncState();
+            renderCloudSyncUI();
+
+            if (!cs.fleetId) {
+                if (isManualTrigger) showToast('أدخل معرّف المكتب (Fleet ID) أولاً');
+                return;
+            }
+
+            if (cs.pendingQueue.length === 0) {
+                if (isManualTrigger) showToast('جميع الحركات متزامنة بالفعل');
+                return;
+            }
+
+            if (!navigator.onLine) {
+                if (isManualTrigger) showToast('لا يوجد اتصال بالإنترنت، ستتم المزامنة تلقائياً عند الاتصال');
+                return;
+            }
+
+            if (!cs.endpointUrl) {
+                cs.lastSyncedAt = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                saveState();
+                renderCloudSyncUI();
+                if (isManualTrigger) showToast('تم تجهيز حركات الطابور (أضف رابط الخادم السحابي للإرسال الفعلي)');
+                return;
+            }
+
+            try {
+                const batch = [...cs.pendingQueue];
+                await postSyncBatchToEndpoint(cs.endpointUrl, cs.apiKey, batch);
+                cs.pendingQueue = [];
+                cs.lastSyncedAt = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                saveState();
+                renderCloudSyncUI();
+                if (isManualTrigger) showToast('تمت مزامنة الطلبات مع المكتب بنجاح');
+            } catch (err) {
+                console.warn('Cloud sync deferred to queue:', err);
+                renderCloudSyncUI();
+                if (isManualTrigger) showToast('تعذر الاتصال بالخادم، بقيت الحركات في طابور المزامنة');
+            }
+        }
+
+        // ==================== STATE & STORAGE ====================
+        function createEmptyDayRecord() {
+            return {
+                openingBalance: 0,
+                orders: [],
+                expenses: []
+            };
+        }
+
+        function getDayData(dateStr) {
+            const key = dateStr || currentActiveDate;
+            if (!appState.days[key] || typeof appState.days[key] !== 'object') {
+                appState.days[key] = createEmptyDayRecord();
+            }
+            if (!Array.isArray(appState.days[key].orders)) appState.days[key].orders = [];
+            if (!Array.isArray(appState.days[key].expenses)) appState.days[key].expenses = [];
+            if (typeof appState.days[key].openingBalance !== 'number') {
+                appState.days[key].openingBalance = Number(appState.days[key].openingBalance) || 0;
+            }
+            return appState.days[key];
+        }
+
+        function loadState() {
+            try {
+                const rawV2 = localStorage.getItem(STORAGE_KEY);
+                if (rawV2) {
+                    const parsed = JSON.parse(rawV2);
+                    if (parsed && typeof parsed === 'object') {
+                        appState = {
+                            currency: parsed.currency || '₪',
+                            selectedFilterCompany: parsed.selectedFilterCompany || 'ALL',
+                            companies: Array.isArray(parsed.companies) && parsed.companies.length > 0
+                                ? parsed.companies
+                                : [...DEFAULT_COMPANIES],
+                            days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {},
+                            bike: parsed.bike && typeof parsed.bike === 'object'
+                                ? { odometer: Number(parsed.bike.odometer) || 0, nextOilChange: Number(parsed.bike.nextOilChange) || 1000 }
+                                : { odometer: 0, nextOilChange: 1000 },
+                            cloudSync: parsed.cloudSync && typeof parsed.cloudSync === 'object'
+                                ? {
+                                    fleetId: String(parsed.cloudSync.fleetId || ''),
+                                    riderName: String(parsed.cloudSync.riderName || ''),
+                                    endpointUrl: String(parsed.cloudSync.endpointUrl || ''),
+                                    apiKey: String(parsed.cloudSync.apiKey || ''),
+                                    pendingQueue: Array.isArray(parsed.cloudSync.pendingQueue) ? parsed.cloudSync.pendingQueue : [],
+                                    lastSyncedAt: parsed.cloudSync.lastSyncedAt || null
+                                }
+                                : {
+                                    fleetId: '',
+                                    riderName: '',
+                                    endpointUrl: '',
+                                    apiKey: '',
+                                    pendingQueue: [],
+                                    lastSyncedAt: null
+                                }
+                        };
+                        getDayData(currentActiveDate);
+                        return;
+                    }
+                }
+
+                const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (rawLegacy) {
+                    const legacy = JSON.parse(rawLegacy);
+                    const today = getTodayISO();
+                    appState = {
+                        currency: legacy.currency || '₪',
+                        selectedFilterCompany: 'ALL',
+                        companies: [...DEFAULT_COMPANIES],
+                        days: {
+                            [today]: {
+                                openingBalance: Number(legacy.openingBalance) || 0,
+                                orders: Array.isArray(legacy.orders) ? legacy.orders : [],
+                                expenses: Array.isArray(legacy.expenses) ? legacy.expenses : []
+                            }
+                        },
+                        bike: { odometer: 0, nextOilChange: 1000 },
+                        cloudSync: {
+                            fleetId: '',
+                            riderName: '',
+                            endpointUrl: '',
+                            apiKey: '',
+                            pendingQueue: [],
+                            lastSyncedAt: null
+                        }
+                    };
+                    saveState();
+                    return;
+                }
+            } catch (err) {
+                console.error('Error loading state:', err);
+            }
+
+            appState = {
+                currency: '₪',
+                selectedFilterCompany: 'ALL',
+                companies: [...DEFAULT_COMPANIES],
+                days: {
+                    [currentActiveDate]: createEmptyDayRecord()
+                },
+                bike: { odometer: 0, nextOilChange: 1000 },
+                cloudSync: {
+                    fleetId: '',
+                    riderName: '',
+                    endpointUrl: '',
+                    apiKey: '',
+                    pendingQueue: [],
+                    lastSyncedAt: null
+                }
+            };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                updateBackupSummaryBadge();
+            } catch (err) {
+                console.error('Error saving state:', err);
+                showToast('تعذر حفظ البيانات في المتصفح');
+            }
+        }
+
+        // ==================== BACKUP & RESTORE ====================
+        function buildBackupPayload() {
+            const sanitizedDays = {};
+            Object.keys(appState.days || {}).forEach(dateKey => {
+                const d = appState.days[dateKey] || {};
+                sanitizedDays[dateKey] = {
+                    openingBalance: Number(d.openingBalance) || 0,
+                    orders: Array.isArray(d.orders) ? d.orders : [],
+                    expenses: Array.isArray(d.expenses) ? d.expenses : []
+                };
+            });
+
+            return {
+                app: 'delivery-finance-app',
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                state: {
+                    currency: appState.currency || '₪',
+                    selectedFilterCompany: appState.selectedFilterCompany || 'ALL',
+                    companies: Array.isArray(appState.companies) && appState.companies.length > 0
+                        ? appState.companies
+                        : [...DEFAULT_COMPANIES],
+                    days: sanitizedDays
+                }
+            };
+        }
+
+        function getBackupJsonString() {
+            return JSON.stringify(buildBackupPayload(), null, 2);
+        }
+
+        function updateBackupSummaryBadge() {
+            const badge = document.getElementById('backupSummaryStats');
+            if (!badge) return;
+            const daysCount = Object.keys(appState.days || {}).length;
+            const companiesCount = (appState.companies || []).length;
+            badge.textContent = `${daysCount} يوم • ${companiesCount} شركة`;
+        }
+
+        function downloadBackupJson() {
+            try {
+                const jsonStr = getBackupJsonString();
+                const textBox = document.getElementById('backupTextBox');
+                if (textBox) textBox.value = jsonStr;
+
+                triggerTextFileDownload(`delivery-backup-${getTodayISO()}.json`, jsonStr, 'application/json;charset=utf-8');
+                showToast('تم تحميل ملف النسخة الاحتياطية');
+            } catch (err) {
+                console.error('Backup download error:', err);
+                showToast('تعذر تحميل ملف النسخة الاحتياطية');
+            }
+        }
+
+        function copyBackupTextToClipboard() {
+            const jsonStr = getBackupJsonString();
+            const textBox = document.getElementById('backupTextBox');
+            if (textBox) textBox.value = jsonStr;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(jsonStr).then(() => {
+                    showToast('تم نسخ كود النسخة الاحتياطية');
+                }).catch(() => {
+                    fallbackCopyText(jsonStr);
+                });
+            } else {
+                fallbackCopyText(jsonStr);
+            }
+        }
+
+        function shareBackupViaWhatsApp() {
+            const compactBackupJson = JSON.stringify(buildBackupPayload());
+            const textBox = document.getElementById('backupTextBox');
+            if (textBox) textBox.value = compactBackupJson;
+
+            const daysCount = Object.keys(appState.days || {}).length;
+            const message = `🛡️ *نسخة احتياطية - تطبيق محاسبة الديليفري*\nالتاريخ: ${getTodayISO()} (${daysCount} يوم)\nانسخ النص التالي واحفظه لديك للاستعادة لاحقاً:\n\n${compactBackupJson}`;
+
+            if (message.length > 3500) {
+                copyBackupTextToClipboard();
+                showToast('النسخة كبيرة، تم نسخها للحافظة لإرسالها أو حفظها كملف');
+                return;
+            }
+
+            shareTextViaWhatsAppOrCopy(message);
+        }
+
+        function fallbackCopyText(text) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('تم نسخ كود النسخة الاحتياطية');
+            } catch (err) {
+                showToast('تم عرض الكود في الصندوق للنسخ اليدوي');
+            }
+        }
+
+        function triggerBackupFilePicker() {
+            const input = document.getElementById('backupFileInput');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function handleBackupFileSelected(event) {
+            const file = event && event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e && e.target ? String(e.target.result || '') : '';
+                const textBox = document.getElementById('backupTextBox');
+                if (textBox) textBox.value = content;
+                prepareRestoreFromString(content);
+            };
+            reader.onerror = function() {
+                showToast('تعذر قراءة الملف المختار');
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function restoreBackupFromTextBox() {
+            const textBox = document.getElementById('backupTextBox');
+            const content = textBox ? textBox.value.trim() : '';
+            if (!content) {
+                showToast('يرجى لصق نص النسخة الاحتياطية أولاً');
+                return;
+            }
+            prepareRestoreFromString(content);
+        }
+
+        function parseAndNormalizeBackup(rawText) {
+            let cleanedText = String(rawText || '').trim();
+            const firstBrace = cleanedText.indexOf('{');
+            const lastBrace = cleanedText.lastIndexOf('}');
+            if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                cleanedText = cleanedText.slice(firstBrace, lastBrace + 1);
+            }
+            const parsed = JSON.parse(cleanedText);
+            const rawState = (parsed && parsed.state && typeof parsed.state === 'object')
+                ? parsed.state
+                : parsed;
+
+            if (!rawState || typeof rawState !== 'object' || !rawState.days || typeof rawState.days !== 'object') {
+                throw new Error('Invalid backup structure');
+            }
+
+            const normalizedCompanies = Array.isArray(rawState.companies) && rawState.companies.length > 0
+                ? rawState.companies.map((c, idx) => ({
+                    id: String(c.id || ('comp_' + idx)),
+                    name: String(c.name || 'شركة').trim() || 'شركة',
+                    color: String(c.color || COMPANY_COLORS[idx % COMPANY_COLORS.length])
+                }))
+                : [...DEFAULT_COMPANIES];
+
+            const normalizedDays = {};
+            let totalOrders = 0;
+            let totalExpenses = 0;
+
+            Object.keys(rawState.days).forEach(dateKey => {
+                const d = rawState.days[dateKey] || {};
+                const orders = Array.isArray(d.orders) ? d.orders : [];
+                const expenses = Array.isArray(d.expenses) ? d.expenses : [];
+                totalOrders += orders.length;
+                totalExpenses += expenses.length;
+
+                normalizedDays[dateKey] = {
+                    openingBalance: Number(d.openingBalance) || 0,
+                    orders,
+                    expenses
+                };
+            });
+
+            return {
+                state: {
+                    currency: String(rawState.currency || '₪'),
+                    selectedFilterCompany: String(rawState.selectedFilterCompany || 'ALL'),
+                    companies: normalizedCompanies,
+                    days: normalizedDays
+                },
+                meta: {
+                    daysCount: Object.keys(normalizedDays).length,
+                    companiesCount: normalizedCompanies.length,
+                    ordersCount: totalOrders,
+                    expensesCount: totalExpenses
+                }
+            };
+        }
+
+        let pendingRestoreState = null;
+
+        function prepareRestoreFromString(rawText) {
+            try {
+                const result = parseAndNormalizeBackup(rawText);
+                pendingRestoreState = result.state;
+
+                const summaryEl = document.getElementById('restoreBackupSummaryText');
+                const confirmBtn = document.getElementById('confirmRestoreBackupBtn');
+                const modal = document.getElementById('restoreConfirmModal');
+
+                if (summaryEl) {
+                    summaryEl.textContent = `تحتوي النسخة على ${result.meta.daysCount} يوم، ${result.meta.companiesCount} شركة، ${result.meta.ordersCount} طلب، و${result.meta.expensesCount} مشترى.`;
+                }
+                if (confirmBtn) {
+                    confirmBtn.onclick = () => executeRestoreBackup();
+                }
+                if (modal) modal.classList.remove('hidden');
+            } catch (err) {
+                console.error('Backup parse error:', err);
+                showToast('صيغة النسخة الاحتياطية غير صالحة');
+            }
+        }
+
+        function closeRestoreConfirmModal() {
+            pendingRestoreState = null;
+            const modal = document.getElementById('restoreConfirmModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function executeRestoreBackup() {
+            if (!pendingRestoreState) return;
+            appState = pendingRestoreState;
+            pendingRestoreState = null;
+
+            const availableDates = Object.keys(appState.days || {}).sort();
+            if (!appState.days[currentActiveDate]) {
+                currentActiveDate = availableDates.length > 0 ? availableDates[availableDates.length - 1] : getTodayISO();
+            }
+            getDayData(currentActiveDate);
+
+            const currencyEl = document.getElementById('currencySelect');
+            if (currencyEl) currencyEl.value = appState.currency;
+
+            const monthPickerEl = document.getElementById('monthPickerInput');
+            if (monthPickerEl) monthPickerEl.value = currentActiveDate.slice(0, 7);
+
+            saveState();
+            closeRestoreConfirmModal();
+            resetOrderForm();
+            syncDayUI();
+            populateMonthlyCompanyFilter();
+            renderMonthlyReport();
+            showToast('تمت استعادة النسخة الاحتياطية بنجاح');
+        }
+
+        // ==================== CURRENCY & FORMATTING ====================
+        function formatMoney(num) {
+            const val = Number(num) || 0;
+            return val.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatCurrency(num) {
+            return `${formatMoney(num)} ${appState.currency}`;
+        }
+
+        function updateCurrency() {
+            const selectEl = document.getElementById('currencySelect');
+            if (!selectEl) return;
+            appState.currency = selectEl.value;
+            saveState();
+            document.querySelectorAll('.currency-symbol').forEach(el => {
+                el.textContent = appState.currency;
+            });
+            syncDayUI();
+            if (activeTabView === 'monthly') {
+                renderMonthlyReport();
+            }
+            showToast(`تم تغيير العملة إلى ${appState.currency}`);
+        }
+
+        // ==================== VIEW SWITCHING (DAILY / MONTHLY) ====================
+        function switchMainTab(tabName) {
+            activeTabView = tabName === 'monthly' ? 'monthly' : 'daily';
+
+            const dailyView = document.getElementById('dailyView');
+            const monthlyView = document.getElementById('monthlyView');
+            const navDailyBtn = document.getElementById('navDailyBtn');
+            const navMonthlyBtn = document.getElementById('navMonthlyBtn');
+
+            if (activeTabView === 'daily') {
+                if (dailyView) dailyView.classList.remove('hidden');
+                if (monthlyView) monthlyView.classList.add('hidden');
+                if (navDailyBtn) {
+                    navDailyBtn.classList.add('text-slate-900', 'bg-slate-100');
+                    navDailyBtn.classList.remove('text-slate-500');
+                }
+                if (navMonthlyBtn) {
+                    navMonthlyBtn.classList.remove('text-slate-900', 'bg-slate-100');
+                    navMonthlyBtn.classList.add('text-slate-500');
+                }
+                syncDayUI();
+            } else {
+                if (dailyView) dailyView.classList.add('hidden');
+                if (monthlyView) monthlyView.classList.remove('hidden');
+                if (navMonthlyBtn) {
+                    navMonthlyBtn.classList.add('text-slate-900', 'bg-slate-100');
+                    navMonthlyBtn.classList.remove('text-slate-500');
+                }
+                if (navDailyBtn) {
+                    navDailyBtn.classList.remove('text-slate-900', 'bg-slate-100');
+                    navDailyBtn.classList.add('text-slate-500');
+                }
+                populateMonthlyCompanyFilter();
+                renderMonthlyReport();
+            }
+        }
+
+        function shiftActiveDate(deltaDays) {
+            currentActiveDate = shiftDateByDays(currentActiveDate, deltaDays);
+            resetOrderForm();
+            syncDayUI();
+        }
+
+        function goToToday() {
+            currentActiveDate = getTodayISO();
+            resetOrderForm();
+            syncDayUI();
+            showToast('تم الانتقال إلى اليوم الحالي');
+        }
+
+        function onActiveDateChange(newDate) {
+            if (!newDate) return;
+            currentActiveDate = newDate;
+            resetOrderForm();
+            syncDayUI();
+        }
+
+        function closeDayAndStartNext() {
+            const closedDate = currentActiveDate;
+            const currentDay = getDayData(closedDate);
+            const totals = calculateDayTotals(currentDay);
+            const nextDate = shiftDateByDays(closedDate, 1);
+            const nextDay = getDayData(nextDate);
+            const carriedCash = Math.max(0, Number(totals.expectedCash.toFixed(2)));
+
+            if (nextDay.openingBalance === 0 && nextDay.orders.length === 0 && nextDay.expenses.length === 0) {
+                nextDay.openingBalance = carriedCash;
+            }
+
+            enqueueCloudEvent('DAY_CLOSED', {
+                closedDate,
+                nextDate,
+                carriedOpeningBalance: carriedCash,
+                netProfit: Number(totals.netProfit.toFixed(2)),
+                expectedCash: Number(totals.expectedCash.toFixed(2)),
+                ordersCount: totals.ordersCount
+            });
+
+            currentActiveDate = nextDate;
+            saveState();
+            resetOrderForm();
+            syncDayUI();
+            showToast(`تم إغلاق يوم ${closedDate} وترحيل ${formatCurrency(carriedCash)} إلى ${nextDate}`);
+        }
+
+        function syncDayUI() {
+            const day = getDayData(currentActiveDate);
+
+            document.querySelectorAll('.currency-symbol').forEach(el => {
+                el.textContent = appState.currency;
+            });
+
+            const activeDateEl = document.getElementById('activeDateInput');
+            if (activeDateEl) activeDateEl.value = currentActiveDate;
+
+            const summaryDateLabel = document.getElementById('summaryDateLabel');
+            if (summaryDateLabel) summaryDateLabel.textContent = currentActiveDate;
+
+            const openingInput = document.getElementById('openingBalanceInput');
+            if (openingInput) {
+                openingInput.value = day.openingBalance > 0 ? day.openingBalance : '';
+            }
+
+            if (appState.selectedFilterCompany !== 'ALL' && !findCompany(appState.selectedFilterCompany)) {
+                appState.selectedFilterCompany = 'ALL';
+            }
+
+            renderCompanyTabs();
+            populateOrderCompanySelect();
+            updateSelectedCompanyStats();
+            renderOrdersList();
+            renderExpensesList();
+            renderBikeTrackerUI();
+            renderCloudSyncUI();
+            renderDailySummary();
+            updateBackupSummaryBadge();
+            updateSubscriptionUI();
+        }
+
+        function updateOpeningBalance(val) {
+            const day = getDayData(currentActiveDate);
+            const num = parseFloat(val);
+            day.openingBalance = !isNaN(num) && num >= 0 ? num : 0;
+            saveState();
+            renderDailySummary();
+        }
+
+        // ==================== COMPANIES MANAGEMENT ====================
+        function findCompany(companyId) {
+            return (appState.companies || []).find(c => c.id === companyId);
+        }
+
+        function getCompanyName(companyId) {
+            const comp = findCompany(companyId);
+            return comp ? comp.name : 'شركة محذوفة';
+        }
+
+        function renderCompanyTabs() {
+            const container = document.getElementById('companyTabsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const allBtn = document.createElement('button');
+            allBtn.type = 'button';
+            const isAllSelected = appState.selectedFilterCompany === 'ALL';
+            allBtn.className = `shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 border ${
+                isAllSelected
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`;
+            allBtn.innerHTML = `<i class="fa-solid fa-layer-group"></i><span>الكل</span>`;
+            allBtn.onclick = () => selectFilterCompany('ALL');
+            container.appendChild(allBtn);
+
+            (appState.companies || []).forEach(comp => {
+                const isSelected = appState.selectedFilterCompany === comp.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-2 border ${
+                    isSelected
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${comp.color}"></span>
+                    <span>${escapeHtml(comp.name)}</span>
+                `;
+                btn.onclick = () => selectFilterCompany(comp.id);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectFilterCompany(companyId) {
+            appState.selectedFilterCompany = companyId;
+            saveState();
+
+            const orderCompSelect = document.getElementById('orderCompanySelect');
+            if (companyId !== 'ALL' && orderCompSelect && findCompany(companyId)) {
+                orderCompSelect.value = companyId;
+            }
+
+            renderCompanyTabs();
+            updateSelectedCompanyStats();
+            renderOrdersList();
+        }
+
+        function populateOrderCompanySelect() {
+            const select = document.getElementById('orderCompanySelect');
+            if (!select) return;
+            const prevValue = select.value;
+            select.innerHTML = '';
+
+            (appState.companies || []).forEach(comp => {
+                const opt = document.createElement('option');
+                opt.value = comp.id;
+                opt.textContent = comp.name;
+                select.appendChild(opt);
+            });
+
+            if (appState.selectedFilterCompany !== 'ALL' && findCompany(appState.selectedFilterCompany)) {
+                select.value = appState.selectedFilterCompany;
+            } else if (prevValue && findCompany(prevValue)) {
+                select.value = prevValue;
+            } else if (appState.companies.length > 0) {
+                select.value = appState.companies[0].id;
+            }
+        }
+
+        function renderColorPicker(activeHex) {
+            const colorContainer = document.getElementById('colorPickerContainer');
+            const hiddenColor = document.getElementById('selectedCompanyColor');
+            const chosenHex = COMPANY_COLORS.includes(activeHex) ? activeHex : COMPANY_COLORS[0];
+            if (hiddenColor) hiddenColor.value = chosenHex;
+
+            if (!colorContainer) return;
+            colorContainer.innerHTML = '';
+            COMPANY_COLORS.forEach(hex => {
+                const isSelected = hex === chosenHex;
+                const swatch = document.createElement('button');
+                swatch.type = 'button';
+                swatch.className = `w-7 h-7 rounded-full transition transform ${isSelected ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-80 hover:opacity-100'}`;
+                swatch.style.backgroundColor = hex;
+                swatch.onclick = () => {
+                    if (hiddenColor) hiddenColor.value = hex;
+                    colorContainer.querySelectorAll('button').forEach(b => {
+                        b.className = 'w-7 h-7 rounded-full transition transform opacity-80 hover:opacity-100';
+                    });
+                    swatch.className = 'w-7 h-7 rounded-full transition transform ring-2 ring-offset-2 ring-slate-900 scale-110';
+                };
+                colorContainer.appendChild(swatch);
+            });
+        }
+
+        function resetCompanyEditorForm() {
+            const editIdEl = document.getElementById('editingCompanyId');
+            const nameInput = document.getElementById('newCompanyNameInput');
+            const formLabel = document.getElementById('companyFormLabel');
+            const saveBtn = document.getElementById('saveCompanySubmitBtn');
+            const cancelBtn = document.getElementById('cancelEditCompanyBtn');
+
+            if (editIdEl) editIdEl.value = '';
+            if (nameInput) nameInput.value = '';
+            if (formLabel) formLabel.textContent = 'اسم الشركة أو المصدر';
+            if (saveBtn) saveBtn.textContent = 'حفظ الشركة';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            renderColorPicker(COMPANY_COLORS[0]);
+        }
+
+        function startEditCompany(companyId) {
+            const comp = findCompany(companyId);
+            if (!comp) return;
+
+            const editIdEl = document.getElementById('editingCompanyId');
+            const nameInput = document.getElementById('newCompanyNameInput');
+            const formLabel = document.getElementById('companyFormLabel');
+            const saveBtn = document.getElementById('saveCompanySubmitBtn');
+            const cancelBtn = document.getElementById('cancelEditCompanyBtn');
+
+            if (editIdEl) editIdEl.value = comp.id;
+            if (nameInput) nameInput.value = comp.name;
+            if (formLabel) formLabel.textContent = `تعديل الشركة: ${comp.name}`;
+            if (saveBtn) saveBtn.textContent = 'تحديث الشركة';
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+            renderColorPicker(comp.color);
+
+            setTimeout(() => {
+                if (nameInput) nameInput.focus();
+            }, 40);
+        }
+
+        function openAddCompanyModal(mode) {
+            const sub = getSubscriptionStatus();
+            if (mode !== 'manage' && !sub.isPro && appState.companies.length >= FREE_COMPANIES_LIMIT) {
+                showToast(`الخطة المجانية تتيح ${FREE_COMPANIES_LIMIT} شركات فقط. فعّل Pro لإضافة المزيد`);
+                openSubscriptionModal();
+                return;
+            }
+            resetCompanyEditorForm();
+            renderManageCompaniesList();
+
+            const modal = document.getElementById('addCompanyModal');
+            const nameInput = document.getElementById('newCompanyNameInput');
+            if (modal) modal.classList.remove('hidden');
+
+            if (mode !== 'manage') {
+                setTimeout(() => {
+                    if (nameInput) nameInput.focus();
+                }, 50);
+            }
+        }
+
+        function closeAddCompanyModal() {
+            resetCompanyEditorForm();
+            const modal = document.getElementById('addCompanyModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function renderManageCompaniesList() {
+            const listEl = document.getElementById('manageCompaniesList');
+            const countEl = document.getElementById('modalCompaniesCount');
+            if (countEl) countEl.textContent = appState.companies.length;
+            if (!listEl) return;
+
+            listEl.innerHTML = '';
+            if (appState.companies.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">لا توجد شركات مضافة</p>`;
+                return;
+            }
+
+            appState.companies.forEach(comp => {
+                const canDelete = appState.companies.length > 1;
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${comp.color}"></span>
+                        <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(comp.name)}</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button
+                            type="button"
+                            onclick="startEditCompany('${comp.id}')"
+                            title="تعديل الشركة"
+                            class="w-7 h-7 rounded-lg bg-white hover:bg-blue-50 text-blue-600 border border-slate-200 flex items-center justify-center text-xs transition"
+                        >
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button
+                            type="button"
+                            ${canDelete ? `onclick="openDeleteCompanyModal('${comp.id}')"` : 'disabled'}
+                            title="${canDelete ? 'حذف الشركة' : 'يجب الإبقاء على شركة واحدة على الأقل'}"
+                            class="w-7 h-7 rounded-lg flex items-center justify-center text-xs transition ${
+                                canDelete
+                                    ? 'bg-white hover:bg-red-50 text-red-600 border border-slate-200'
+                                    : 'bg-slate-100 text-slate-300 border border-slate-200 cursor-not-allowed'
+                            }"
+                        >
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        let pendingDeleteCompanyId = null;
+
+        function openDeleteCompanyModal(companyId) {
+            if (appState.companies.length <= 1) {
+                showToast('يجب الإبقاء على شركة واحدة على الأقل');
+                return;
+            }
+            const comp = findCompany(companyId);
+            if (!comp) return;
+
+            pendingDeleteCompanyId = companyId;
+            const nameEl = document.getElementById('deleteCompanyTargetName');
+            const confirmBtn = document.getElementById('confirmDeleteCompanyBtn');
+            const modal = document.getElementById('deleteCompanyConfirmModal');
+
+            if (nameEl) nameEl.textContent = comp.name;
+            if (confirmBtn) {
+                confirmBtn.onclick = () => confirmDeleteCompany();
+            }
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeDeleteCompanyModal() {
+            pendingDeleteCompanyId = null;
+            const modal = document.getElementById('deleteCompanyConfirmModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function confirmDeleteCompany() {
+            if (!pendingDeleteCompanyId) return;
+            if (appState.companies.length <= 1) {
+                closeDeleteCompanyModal();
+                showToast('يجب الإبقاء على شركة واحدة على الأقل');
+                return;
+            }
+
+            const comp = findCompany(pendingDeleteCompanyId);
+            const removedName = comp ? comp.name : 'الشركة';
+            const wasEditing = document.getElementById('editingCompanyId')?.value === pendingDeleteCompanyId;
+
+            appState.companies = appState.companies.filter(c => c.id !== pendingDeleteCompanyId);
+
+            if (appState.selectedFilterCompany === pendingDeleteCompanyId) {
+                appState.selectedFilterCompany = 'ALL';
+            }
+
+            saveState();
+            closeDeleteCompanyModal();
+            if (wasEditing) {
+                resetCompanyEditorForm();
+            }
+            renderManageCompaniesList();
+            syncDayUI();
+            populateMonthlyCompanyFilter();
+            if (activeTabView === 'monthly') {
+                renderMonthlyReport();
+            }
+            showToast(`تم حذف شركة "${removedName}"`);
+        }
+
+        function handleAddCompany(e) {
+            e.preventDefault();
+            const editIdEl = document.getElementById('editingCompanyId');
+            const nameInput = document.getElementById('newCompanyNameInput');
+            const colorInput = document.getElementById('selectedCompanyColor');
+            const name = nameInput ? nameInput.value.trim() : '';
+            if (!name) return;
+
+            const editId = editIdEl ? editIdEl.value : '';
+            const color = colorInput ? (colorInput.value || '#2563eb') : '#2563eb';
+
+            if (editId) {
+                const idx = appState.companies.findIndex(c => c.id === editId);
+                if (idx !== -1) {
+                    appState.companies[idx] = {
+                        ...appState.companies[idx],
+                        name,
+                        color
+                    };
+                    saveState();
+                    resetCompanyEditorForm();
+                    renderManageCompaniesList();
+                    syncDayUI();
+                    populateMonthlyCompanyFilter();
+                    if (activeTabView === 'monthly') {
+                        renderMonthlyReport();
+                    }
+                    showToast(`تم تحديث بيانات شركة "${name}"`);
+                }
+                return;
+            }
+
+            const sub = getSubscriptionStatus();
+            if (!sub.isPro && appState.companies.length >= FREE_COMPANIES_LIMIT) {
+                showToast(`الخطة المجانية تتيح ${FREE_COMPANIES_LIMIT} شركات فقط. فعّل Rider Pro`);
+                openSubscriptionModal();
+                return;
+            }
+
+            const id = 'comp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            appState.companies.push({ id, name, color });
+            appState.selectedFilterCompany = id;
+            saveState();
+
+            resetCompanyEditorForm();
+            renderManageCompaniesList();
+            syncDayUI();
+            populateMonthlyCompanyFilter();
+            if (activeTabView === 'monthly') {
+                renderMonthlyReport();
+            }
+            const orderCompSelect = document.getElementById('orderCompanySelect');
+            if (orderCompSelect) orderCompSelect.value = id;
+            showToast(`تمت إضافة شركة "${name}"`);
+        }
+
+        // ==================== ORDERS LOGIC ====================
+        function setPaymentType(type) {
+            const validType = type === 'online' ? 'online' : 'cash';
+            const inputEl = document.getElementById('paymentTypeInput');
+            const cashBtn = document.getElementById('payCashBtn');
+            const onlineBtn = document.getElementById('payOnlineBtn');
+
+            if (inputEl) inputEl.value = validType;
+
+            if (cashBtn && onlineBtn) {
+                if (validType === 'cash') {
+                    cashBtn.className = 'pay-type-btn py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition';
+                    onlineBtn.className = 'pay-type-btn py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+                } else {
+                    onlineBtn.className = 'pay-type-btn py-1.5 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-sm transition';
+                    cashBtn.className = 'pay-type-btn py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+                }
+            }
+        }
+
+        function handleOrderSubmit(e) {
+            e.preventDefault();
+            const day = getDayData(currentActiveDate);
+
+            const editIdEl = document.getElementById('editOrderId');
+            const companySelectEl = document.getElementById('orderCompanySelect');
+            const orderValEl = document.getElementById('orderValueInput');
+            const deliveryFeeEl = document.getElementById('deliveryFeeInput');
+            const payTypeEl = document.getElementById('paymentTypeInput');
+            const noteEl = document.getElementById('orderNoteInput');
+
+            const editId = editIdEl ? editIdEl.value : '';
+            const companyId = companySelectEl ? companySelectEl.value : (appState.companies[0]?.id || 'direct');
+            const orderValue = parseFloat(orderValEl ? orderValEl.value : 0) || 0;
+            const deliveryFee = parseFloat(deliveryFeeEl ? deliveryFeeEl.value : 0) || 0;
+            const paymentType = payTypeEl ? payTypeEl.value : 'cash';
+            const note = noteEl ? noteEl.value.trim() : '';
+
+            if (orderValue < 0 || deliveryFee < 0) {
+                showToast('يرجى إدخال قيم صحيحة غير سالبة');
+                return;
+            }
+
+            if (editId) {
+                const idx = day.orders.findIndex(o => o.id === editId);
+                if (idx !== -1) {
+                    day.orders[idx] = {
+                        ...day.orders[idx],
+                        companyId,
+                        orderValue,
+                        deliveryFee,
+                        paymentType,
+                        note
+                    };
+                    showToast('تم تحديث بيانات الطلب');
+                }
+            } else {
+                const sub = getSubscriptionStatus();
+                if (!sub.isPro && day.orders.length >= FREE_DAILY_ORDERS_LIMIT) {
+                    showToast(`وصلت للحد المجاني (${FREE_DAILY_ORDERS_LIMIT} طلباً/يوم). فعّل Rider Pro`);
+                    openSubscriptionModal();
+                    return;
+                }
+                const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                const createdOrder = {
+                    id: 'ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    companyId,
+                    companyName: getCompanyName(companyId),
+                    orderValue,
+                    deliveryFee,
+                    paymentType,
+                    note,
+                    time: nowTime
+                };
+                day.orders.unshift(createdOrder);
+                enqueueCloudEvent('ORDER_CREATED', createdOrder);
+                showToast('تم تسجيل الطلب بنجاح');
+            }
+
+            saveState();
+            resetOrderForm();
+            syncDayUI();
+        }
+
+        function startEditOrder(orderId) {
+            const day = getDayData(currentActiveDate);
+            const order = day.orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            const editIdEl = document.getElementById('editOrderId');
+            const companySelectEl = document.getElementById('orderCompanySelect');
+            const orderValEl = document.getElementById('orderValueInput');
+            const deliveryFeeEl = document.getElementById('deliveryFeeInput');
+            const noteEl = document.getElementById('orderNoteInput');
+            const titleEl = document.getElementById('orderFormTitle');
+            const submitBtnEl = document.getElementById('submitOrderBtn');
+            const cancelBtnEl = document.getElementById('cancelEditOrderBtn');
+
+            if (editIdEl) editIdEl.value = order.id;
+            if (companySelectEl) {
+                if (!findCompany(order.companyId) && appState.companies.length > 0) {
+                    companySelectEl.value = appState.companies[0].id;
+                } else {
+                    companySelectEl.value = order.companyId;
+                }
+            }
+            if (orderValEl) orderValEl.value = order.orderValue;
+            if (deliveryFeeEl) deliveryFeeEl.value = order.deliveryFee;
+            if (noteEl) noteEl.value = order.note || '';
+            setPaymentType(order.paymentType || 'cash');
+
+            if (titleEl) titleEl.textContent = 'تعديل الطلب';
+            if (submitBtnEl) submitBtnEl.innerHTML = `<i class="fa-solid fa-check-circle"></i><span>حفظ التعديلات</span>`;
+            if (cancelBtnEl) cancelBtnEl.classList.remove('hidden');
+
+            const formEl = document.getElementById('orderForm');
+            if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function cancelOrderEdit() {
+            resetOrderForm();
+        }
+
+        function resetOrderForm() {
+            const editIdEl = document.getElementById('editOrderId');
+            const orderValEl = document.getElementById('orderValueInput');
+            const deliveryFeeEl = document.getElementById('deliveryFeeInput');
+            const noteEl = document.getElementById('orderNoteInput');
+            const titleEl = document.getElementById('orderFormTitle');
+            const submitBtnEl = document.getElementById('submitOrderBtn');
+            const cancelBtnEl = document.getElementById('cancelEditOrderBtn');
+
+            if (editIdEl) editIdEl.value = '';
+            if (orderValEl) orderValEl.value = '';
+            if (deliveryFeeEl) deliveryFeeEl.value = '';
+            if (noteEl) noteEl.value = '';
+            setPaymentType('cash');
+
+            if (titleEl) titleEl.textContent = 'تسجيل طلب جديد';
+            if (submitBtnEl) submitBtnEl.innerHTML = `<i class="fa-solid fa-plus-circle"></i><span>إضافة الطلب إلى سجل اليوم</span>`;
+            if (cancelBtnEl) cancelBtnEl.classList.add('hidden');
+        }
+
+        function deleteOrder(orderId) {
+            const day = getDayData(currentActiveDate);
+            day.orders = day.orders.filter(o => o.id !== orderId);
+            const editIdEl = document.getElementById('editOrderId');
+            if (editIdEl && editIdEl.value === orderId) {
+                resetOrderForm();
+            }
+            saveState();
+            syncDayUI();
+            showToast('تم حذف الطلب');
+        }
+
+        function updateSelectedCompanyStats() {
+            const day = getDayData(currentActiveDate);
+            const list = appState.selectedFilterCompany === 'ALL'
+                ? day.orders
+                : day.orders.filter(o => o.companyId === appState.selectedFilterCompany);
+
+            const count = list.length;
+            const deliverySum = list.reduce((acc, o) => acc + (Number(o.deliveryFee) || 0), 0);
+            const orderValSum = list.reduce((acc, o) => acc + (Number(o.orderValue) || 0), 0);
+
+            const countEl = document.getElementById('compOrdersCount');
+            const delivEl = document.getElementById('compDeliveryTotal');
+            const ordValEl = document.getElementById('compOrderValueTotal');
+
+            if (countEl) countEl.textContent = count;
+            if (delivEl) delivEl.textContent = formatCurrency(deliverySum);
+            if (ordValEl) ordValEl.textContent = formatCurrency(orderValSum);
+        }
+
+        function renderOrdersList() {
+            const day = getDayData(currentActiveDate);
+            const container = document.getElementById('ordersListContainer');
+            const countBadge = document.getElementById('filteredOrdersCount');
+            const statusBadge = document.getElementById('filterStatusBadge');
+            if (!container) return;
+
+            const filtered = appState.selectedFilterCompany === 'ALL'
+                ? day.orders
+                : day.orders.filter(o => o.companyId === appState.selectedFilterCompany);
+
+            if (countBadge) countBadge.textContent = filtered.length;
+            if (statusBadge) {
+                statusBadge.textContent = appState.selectedFilterCompany === 'ALL'
+                    ? 'جميع الشركات'
+                    : getCompanyName(appState.selectedFilterCompany);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <i class="fa-solid fa-box text-slate-300 text-2xl mb-1.5"></i>
+                        <p class="text-xs font-bold text-slate-500">لا توجد طلبات مسجلة في هذا التصنيف</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.forEach((order, index) => {
+                const comp = findCompany(order.companyId) || { name: 'شركة', color: '#64748b' };
+                const isCash = (order.paymentType || 'cash') === 'cash';
+                const item = document.createElement('div');
+                item.className = 'bg-slate-50 hover:bg-slate-100/80 border border-slate-200/70 rounded-xl p-3 flex items-center justify-between gap-2 transition';
+
+                item.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[11px] font-extrabold text-slate-400">#${filtered.length - index}</span>
+                            <span class="inline-flex items-center gap-1 text-xs font-extrabold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-800">
+                                <span class="w-2 h-2 rounded-full" style="background-color:${comp.color}"></span>
+                                ${escapeHtml(comp.name)}
+                            </span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isCash ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">
+                                ${isCash ? 'كاش' : 'أونلاين'}
+                            </span>
+                            ${order.time ? `<span class="text-[10px] text-slate-400">${escapeHtml(order.time)}</span>` : ''}
+                        </div>
+                        <div class="flex items-center gap-3 mt-1.5 text-xs">
+                            <span class="text-slate-600 font-semibold">قيمة الطلب: <strong class="text-blue-700">${formatMoney(order.orderValue)}</strong></span>
+                            <span class="text-slate-600 font-semibold">التوصيل: <strong class="text-emerald-600">+${formatMoney(order.deliveryFee)}</strong></span>
+                        </div>
+                        ${order.note ? `<p class="text-[11px] text-slate-500 mt-1 truncate"><i class="fa-regular fa-note-sticky ml-1"></i>${escapeHtml(order.note)}</p>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="startEditOrder('${order.id}')" title="تعديل" class="w-8 h-8 rounded-lg bg-white hover:bg-blue-50 text-blue-600 border border-slate-200 flex items-center justify-center transition">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button type="button" onclick="deleteOrder('${order.id}')" title="حذف" class="w-8 h-8 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-slate-200 flex items-center justify-center transition">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // ==================== EXPENSES LOGIC ====================
+        function quickFillExpense(title) {
+            const titleInput = document.getElementById('expenseTitleInput');
+            const amountInput = document.getElementById('expenseAmountInput');
+            if (titleInput) titleInput.value = title;
+            if (amountInput) amountInput.focus();
+        }
+
+        function handleExpenseSubmit(e) {
+            e.preventDefault();
+            const day = getDayData(currentActiveDate);
+            const titleEl = document.getElementById('expenseTitleInput');
+            const amountEl = document.getElementById('expenseAmountInput');
+
+            const title = titleEl ? titleEl.value.trim() : '';
+            const amount = parseFloat(amountEl ? amountEl.value : 0) || 0;
+
+            if (!title || amount <= 0) {
+                showToast('يرجى إدخال بيان المشترى ومبلغ صحيح');
+                return;
+            }
+
+            const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            const createdExpense = {
+                id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                title,
+                amount,
+                time: nowTime
+            };
+            day.expenses.unshift(createdExpense);
+            enqueueCloudEvent('EXPENSE_CREATED', createdExpense);
+
+            saveState();
+            if (titleEl) titleEl.value = '';
+            if (amountEl) amountEl.value = '';
+            syncDayUI();
+            showToast('تم تسجيل المشترى');
+        }
+
+        function deleteExpense(expenseId) {
+            const day = getDayData(currentActiveDate);
+            day.expenses = day.expenses.filter(ex => ex.id !== expenseId);
+            saveState();
+            syncDayUI();
+            showToast('تم حذف المشترى');
+        }
+
+        function renderExpensesList() {
+            const day = getDayData(currentActiveDate);
+            const container = document.getElementById('expensesListContainer');
+            const totalBadge = document.getElementById('expensesTotalBadge');
+            if (!container) return;
+
+            const totalExpenses = day.expenses.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+            if (totalBadge) totalBadge.textContent = formatMoney(totalExpenses);
+
+            if (day.expenses.length === 0) {
+                container.innerHTML = `<p class="text-center text-xs text-slate-400 py-3">لا توجد مشتريات أو مصاريف مسجلة اليوم</p>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            day.expenses.forEach(ex => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-rose-50/50 border border-rose-100 rounded-xl px-3 py-2';
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <span class="text-xs font-bold text-slate-800 block truncate">${escapeHtml(ex.title)}</span>
+                        ${ex.time ? `<span class="text-[10px] text-slate-400">${escapeHtml(ex.time)}</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-xs font-extrabold text-rose-600">- ${formatCurrency(ex.amount)}</span>
+                        <button type="button" onclick="deleteExpense('${ex.id}')" class="w-7 h-7 rounded-lg bg-white hover:bg-red-50 text-red-500 border border-rose-200 flex items-center justify-center transition">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // ==================== CALCULATIONS & DAILY SUMMARY ====================
+        function calculateDayTotals(dayRecord) {
+            const day = dayRecord || createEmptyDayRecord();
+            const orders = Array.isArray(day.orders) ? day.orders : [];
+            const expenses = Array.isArray(day.expenses) ? day.expenses : [];
+            const openingBalance = Number(day.openingBalance) || 0;
+
+            const totalDelivery = orders.reduce((s, o) => s + (Number(o.deliveryFee) || 0), 0);
+            const totalOrdersValue = orders.reduce((s, o) => s + (Number(o.orderValue) || 0), 0);
+            const cashOrdersValue = orders
+                .filter(o => (o.paymentType || 'cash') === 'cash')
+                .reduce((s, o) => s + (Number(o.orderValue) || 0), 0);
+            const totalExpenses = expenses.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+
+            const expectedCash = openingBalance + cashOrdersValue + totalDelivery - totalExpenses;
+            const netProfit = totalDelivery - totalExpenses;
+
+            return {
+                openingBalance,
+                ordersCount: orders.length,
+                totalDelivery,
+                totalOrdersValue,
+                cashOrdersValue,
+                totalExpenses,
+                expectedCash,
+                netProfit
+            };
+        }
+
+        function renderDailySummary() {
+            const day = getDayData(currentActiveDate);
+            const t = calculateDayTotals(day);
+
+            const elDelivery = document.getElementById('totalDeliverySummary');
+            const elOrdersVal = document.getElementById('totalOrdersValueSummary');
+            const elOpening = document.getElementById('summaryOpeningBalance');
+            const elCashOrders = document.getElementById('summaryCashOrders');
+            const elExpenses = document.getElementById('summaryExpenses');
+            const elExpectedCash = document.getElementById('summaryExpectedCash');
+            const elNetProfit = document.getElementById('summaryNetProfit');
+
+            if (elDelivery) elDelivery.textContent = formatCurrency(t.totalDelivery);
+            if (elOrdersVal) elOrdersVal.textContent = formatCurrency(t.totalOrdersValue);
+            if (elOpening) elOpening.textContent = formatCurrency(t.openingBalance);
+            if (elCashOrders) elCashOrders.textContent = formatCurrency(t.cashOrdersValue);
+            if (elExpenses) elExpenses.textContent = `- ${formatCurrency(t.totalExpenses)}`;
+            if (elExpectedCash) elExpectedCash.textContent = formatCurrency(t.expectedCash);
+            if (elNetProfit) elNetProfit.textContent = formatCurrency(t.netProfit);
+
+            const breakdownContainer = document.getElementById('companiesBreakdownList');
+            if (!breakdownContainer) return;
+            breakdownContainer.innerHTML = '';
+
+            (appState.companies || []).forEach(comp => {
+                const compOrders = day.orders.filter(o => o.companyId === comp.id);
+                const cCount = compOrders.length;
+                const cDelivery = compOrders.reduce((s, o) => s + (Number(o.deliveryFee) || 0), 0);
+                const cOrderVal = compOrders.reduce((s, o) => s + (Number(o.orderValue) || 0), 0);
+
+                if (cCount === 0 && appState.selectedFilterCompany !== comp.id) return;
+
+                const row = document.createElement('div');
+                row.className = 'bg-white/5 rounded-xl px-3 py-2 flex items-center justify-between text-[11px]';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color:${comp.color}"></span>
+                        <span class="font-bold text-white">${escapeHtml(comp.name)}</span>
+                        <span class="text-slate-400">(${cCount} طلب)</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-blue-300">طلبيات: <strong>${formatMoney(cOrderVal)}</strong></span>
+                        <span class="text-emerald-300">توصيل: <strong>${formatMoney(cDelivery)}</strong></span>
+                    </div>
+                `;
+                breakdownContainer.appendChild(row);
+            });
+
+            if (breakdownContainer.children.length === 0) {
+                breakdownContainer.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-1">لا توجد حركات شركات مسجلة بعد</p>`;
+            }
+        }
+
+        // ==================== RESET DAY MODAL ====================
+        function openResetModal() {
+            const label = document.getElementById('resetTargetDateLabel');
+            const modal = document.getElementById('resetConfirmModal');
+            if (label) label.textContent = currentActiveDate;
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetConfirmModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function confirmResetDay() {
+            appState.days[currentActiveDate] = createEmptyDayRecord();
+            resetOrderForm();
+            saveState();
+            closeResetModal();
+            syncDayUI();
+            if (activeTabView === 'monthly') {
+                renderMonthlyReport();
+            }
+            showToast(`تم تصفير بيانات يوم ${currentActiveDate}`);
+        }
+
+        // ==================== MONTHLY REPORT ====================
+        function populateMonthlyCompanyFilter() {
+            const select = document.getElementById('monthlyCompanyFilter');
+            if (!select) return;
+            const prev = select.value || 'ALL';
+            select.innerHTML = `<option value="ALL">كل الشركات</option>`;
+            (appState.companies || []).forEach(comp => {
+                const opt = document.createElement('option');
+                opt.value = comp.id;
+                opt.textContent = comp.name;
+                select.appendChild(opt);
+            });
+            select.value = (prev === 'ALL' || findCompany(prev)) ? prev : 'ALL';
+        }
+
+        function getSelectedMonthKey() {
+            const picker = document.getElementById('monthPickerInput');
+            return (picker && picker.value) ? picker.value : currentActiveDate.slice(0, 7);
+        }
+
+        function collectMonthData(monthKey) {
+            const monthDates = Object.keys(appState.days || {})
+                .filter(d => d.startsWith(monthKey + '-'))
+                .sort();
+
+            let totalDelivery = 0;
+            let totalOrdersValue = 0;
+            let totalExpenses = 0;
+            let ordersCount = 0;
+            let expensesCount = 0;
+            let activeDaysCount = 0;
+
+            const companyStats = {};
+            (appState.companies || []).forEach(c => {
+                companyStats[c.id] = {
+                    id: c.id,
+                    name: c.name,
+                    color: c.color,
+                    count: 0,
+                    delivery: 0,
+                    orderValue: 0
+                };
+            });
+
+            const transactions = [];
+
+            monthDates.forEach(dateStr => {
+                const day = getDayData(dateStr);
+                const dayOrders = Array.isArray(day.orders) ? day.orders : [];
+                const dayExpenses = Array.isArray(day.expenses) ? day.expenses : [];
+
+                if (dayOrders.length > 0 || dayExpenses.length > 0 || (Number(day.openingBalance) || 0) > 0) {
+                    activeDaysCount += 1;
+                }
+
+                dayOrders.forEach(o => {
+                    const deliv = Number(o.deliveryFee) || 0;
+                    const val = Number(o.orderValue) || 0;
+                    totalDelivery += deliv;
+                    totalOrdersValue += val;
+                    ordersCount += 1;
+
+                    if (!companyStats[o.companyId]) {
+                        const fallback = findCompany(o.companyId);
+                        companyStats[o.companyId] = {
+                            id: o.companyId,
+                            name: fallback ? fallback.name : 'شركة أخرى',
+                            color: fallback ? fallback.color : '#64748b',
+                            count: 0,
+                            delivery: 0,
+                            orderValue: 0
+                        };
+                    }
+                    companyStats[o.companyId].count += 1;
+                    companyStats[o.companyId].delivery += deliv;
+                    companyStats[o.companyId].orderValue += val;
+
+                    transactions.push({
+                        kind: 'ORDER',
+                        date: dateStr,
+                        time: o.time || '',
+                        companyId: o.companyId,
+                        companyName: getCompanyName(o.companyId),
+                        orderValue: val,
+                        deliveryFee: deliv,
+                        paymentType: o.paymentType || 'cash',
+                        note: o.note || ''
+                    });
+                });
+
+                dayExpenses.forEach(ex => {
+                    const amt = Number(ex.amount) || 0;
+                    totalExpenses += amt;
+                    expensesCount += 1;
+                    transactions.push({
+                        kind: 'EXPENSE',
+                        date: dateStr,
+                        time: ex.time || '',
+                        title: ex.title || 'مصروف',
+                        amount: amt
+                    });
+                });
+            });
+
+            const netProfit = totalDelivery - totalExpenses;
+            transactions.sort((a, b) => b.date.localeCompare(a.date));
+
+            return {
+                monthKey,
+                monthDates,
+                activeDaysCount,
+                ordersCount,
+                expensesCount,
+                totalDelivery,
+                totalOrdersValue,
+                totalExpenses,
+                netProfit,
+                companyStats: Object.values(companyStats),
+                transactions
+            };
+        }
+
+        function renderMonthlyReport() {
+            const monthKey = getSelectedMonthKey();
+            const data = collectMonthData(monthKey);
+
+            const elNet = document.getElementById('monthlyNetProfit');
+            const elDeliv = document.getElementById('monthlyTotalDelivery');
+            const elOrdVal = document.getElementById('monthlyTotalOrdersValue');
+            const elExp = document.getElementById('monthlyTotalExpenses');
+            const elDays = document.getElementById('monthlyActiveDaysCount');
+            const elOrdCnt = document.getElementById('monthlyOrdersCount');
+            const elExpCnt = document.getElementById('monthlyExpensesCount');
+
+            if (elNet) elNet.textContent = formatCurrency(data.netProfit);
+            if (elDeliv) elDeliv.textContent = formatCurrency(data.totalDelivery);
+            if (elOrdVal) elOrdVal.textContent = formatCurrency(data.totalOrdersValue);
+            if (elExp) elExp.textContent = formatCurrency(data.totalExpenses);
+            if (elDays) elDays.textContent = data.activeDaysCount;
+            if (elOrdCnt) elOrdCnt.textContent = data.ordersCount;
+            if (elExpCnt) elExpCnt.textContent = data.expensesCount;
+
+            const compContainer = document.getElementById('monthlyCompaniesBreakdown');
+            if (compContainer) {
+                compContainer.innerHTML = '';
+                const activeComps = data.companyStats.filter(c => c.count > 0 || c.delivery > 0 || c.orderValue > 0);
+                if (activeComps.length === 0) {
+                    compContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">لا توجد طلبات مسجلة في هذا الشهر</p>`;
+                } else {
+                    activeComps.forEach(c => {
+                        const row = document.createElement('div');
+                        row.className = 'bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 flex items-center justify-between text-xs';
+                        row.innerHTML = `
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full" style="background-color:${c.color}"></span>
+                                <span class="font-extrabold text-slate-800">${escapeHtml(c.name)}</span>
+                                <span class="text-[11px] text-slate-500">(${c.count} طلب)</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-blue-700 font-bold">طلبيات: ${formatMoney(c.orderValue)}</span>
+                                <span class="text-emerald-600 font-extrabold">توصيل: ${formatMoney(c.delivery)}</span>
+                            </div>
+                        `;
+                        compContainer.appendChild(row);
+                    });
+                }
+            }
+
+            const typeFilterEl = document.getElementById('monthlyTxTypeFilter');
+            const compFilterEl = document.getElementById('monthlyCompanyFilter');
+            const typeFilter = typeFilterEl ? typeFilterEl.value : 'ALL';
+            const compFilter = compFilterEl ? compFilterEl.value : 'ALL';
+
+            const filteredTx = data.transactions.filter(tx => {
+                if (typeFilter !== 'ALL' && tx.kind !== typeFilter) return false;
+                if (compFilter !== 'ALL') {
+                    if (tx.kind !== 'ORDER' || tx.companyId !== compFilter) return false;
+                }
+                return true;
+            });
+
+            const txCountEl = document.getElementById('monthlyTxCount');
+            const txListEl = document.getElementById('monthlyTransactionsList');
+            if (txCountEl) txCountEl.textContent = filteredTx.length;
+
+            if (txListEl) {
+                txListEl.innerHTML = '';
+                if (filteredTx.length === 0) {
+                    txListEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">لا توجد حركات مطابقة للفلاتر المحددة</p>`;
+                } else {
+                    filteredTx.forEach(tx => {
+                        const card = document.createElement('div');
+                        if (tx.kind === 'ORDER') {
+                            card.className = 'bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs';
+                            card.innerHTML = `
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[10px] font-bold bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">طلب</span>
+                                        <span class="font-extrabold text-slate-800">${escapeHtml(tx.companyName)}</span>
+                                        <span class="text-[10px] text-slate-400">${escapeHtml(tx.date)} ${tx.time ? '• ' + escapeHtml(tx.time) : ''}</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-600 mt-1">
+                                        قيمة الطلب: <strong class="text-blue-700">${formatMoney(tx.orderValue)}</strong> • توصيل: <strong class="text-emerald-600">+${formatMoney(tx.deliveryFee)}</strong>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 shrink-0">
+                                    ${tx.paymentType === 'online' ? 'أونلاين' : 'كاش'}
+                                </span>
+                            `;
+                        } else {
+                            card.className = 'bg-rose-50/50 border border-rose-100 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs';
+                            card.innerHTML = `
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[10px] font-bold bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded">مشترى</span>
+                                        <span class="font-extrabold text-slate-800">${escapeHtml(tx.title)}</span>
+                                        <span class="text-[10px] text-slate-400">${escapeHtml(tx.date)} ${tx.time ? '• ' + escapeHtml(tx.time) : ''}</span>
+                                    </div>
+                                </div>
+                                <span class="font-extrabold text-rose-600 shrink-0">- ${formatCurrency(tx.amount)}</span>
+                            `;
+                        }
+                        txListEl.appendChild(card);
+                    });
+                }
+            }
+        }
+
+        // ==================== SHARE & UTILITIES ====================
+        function shareTextViaWhatsAppOrCopy(text) {
+            const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            const opened = window.open(url, '_blank', 'noopener,noreferrer');
+            if (!opened) {
+                fallbackCopyText(text);
+                showToast('تم نسخ التقرير إلى الحافظة');
+            }
+        }
+
+        function shareDailyReportWhatsApp() {
+            const day = getDayData(currentActiveDate);
+            const t = calculateDayTotals(day);
+
+            const lines = [
+                `📊 *تقرير الديليفري اليومي (${currentActiveDate})*`,
+                `━━━━━━━━━━━━━━`,
+                `💰 الرصيد الافتتاحي: ${formatCurrency(t.openingBalance)}`,
+                `📦 عدد الطلبات: ${t.ordersCount}`,
+                `🚚 مجموع قيمة التوصيل: ${formatCurrency(t.totalDelivery)}`,
+                `🧾 مجموع قيمة الطلبيات: ${formatCurrency(t.totalOrdersValue)}`,
+                `🛒 المشتريات والمصاريف: ${formatCurrency(t.totalExpenses)}`,
+                `📈 صافي ربح اليوم: ${formatCurrency(t.netProfit)}`,
+                `💵 الكاش المتوقع: ${formatCurrency(t.expectedCash)}`
+            ];
+
+            shareTextViaWhatsAppOrCopy(lines.join('\n'));
+        }
+
+        function shareMonthlyReportWhatsApp() {
+            const monthKey = getSelectedMonthKey();
+            const d = collectMonthData(monthKey);
+
+            const lines = [
+                `📅 *التقرير الشهري للديليفري (${monthKey})*`,
+                `━━━━━━━━━━━━━━`,
+                `📆 أيام العمل: ${d.activeDaysCount} | 📦 الطلبات: ${d.ordersCount}`,
+                `🚚 مجموع قيمة التوصيل: ${formatCurrency(d.totalDelivery)}`,
+                `🧾 مجموع قيمة الطلبيات: ${formatCurrency(d.totalOrdersValue)}`,
+                `🛒 مجموع المشتريات: ${formatCurrency(d.totalExpenses)}`,
+                `💎 *صافي الربح الشهري: ${formatCurrency(d.netProfit)}*`
+            ];
+
+            shareTextViaWhatsAppOrCopy(lines.join('\n'));
+        }
+
+        function openInstallGuide() {
+            const modal = document.getElementById('installGuideModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeInstallGuide() {
+            const modal = document.getElementById('installGuideModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toastBanner');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('hidden');
+            }, 2400);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function generateAppIconCanvas() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, 512, 512);
+                ctx.fillStyle = '#10b981';
+                ctx.beginPath();
+                ctx.arc(256, 256, 175, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 165px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('د', 256, 268);
+            }
+            return canvas;
+        }
+
+        function getStaticManifestObject() {
+            return {
+                id: './index.html',
+                name: 'محاسبة الديليفري اليومي',
+                short_name: 'ديليفري',
+                description: 'تطبيق يومي وشهري لحساب طلبات الديليفري، أجور التوصيل، المشتريات، والنسخ الاحتياطي.',
+                start_url: './index.html',
+                scope: './',
+                display: 'standalone',
+                orientation: 'portrait',
+                background_color: '#f8fafc',
+                theme_color: '#0f172a',
+                lang: 'ar',
+                dir: 'rtl',
+                icons: [
+                    {
+                        src: 'icon-512.png',
+                        sizes: '512x512',
+                        type: 'image/png',
+                        purpose: 'any maskable'
+                    }
+                ]
+            };
+        }
+
+        function getServiceWorkerCodeString() {
+            return `const CACHE_NAME = 'delivery-finance-v3';
+const ASSETS_TO_CACHE = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-512.png'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(ASSETS_TO_CACHE))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then(cachedResponse => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      return fetch(event.request)
+        .then(networkResponse => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('./index.html'));
+    })
+  );
+});
+`;
+        }
+
+        function triggerTextFileDownload(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function downloadAppIconPng() {
+            try {
+                const canvas = generateAppIconCanvas();
+                canvas.toBlob(blob => {
+                    if (!blob) return;
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'icon-512.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    showToast('تم تحميل icon-512.png');
+                }, 'image/png');
+            } catch (err) {
+                showToast('تعذر تحميل الأيقونة');
+            }
+        }
+
+        function downloadManifestJsonFile() {
+            try {
+                const jsonStr = JSON.stringify(getStaticManifestObject(), null, 2);
+                triggerTextFileDownload('manifest.json', jsonStr, 'application/manifest+json;charset=utf-8');
+                showToast('تم تحميل manifest.json');
+            } catch (err) {
+                showToast('تعذر تحميل manifest.json');
+            }
+        }
+
+        function downloadServiceWorkerJsFile() {
+            try {
+                const swCode = getServiceWorkerCodeString();
+                triggerTextFileDownload('sw.js', swCode, 'application/javascript;charset=utf-8');
+                showToast('تم تحميل sw.js');
+            } catch (err) {
+                showToast('تعذر تحميل sw.js');
+            }
+        }
+
+        function setupPWA() {
+            try {
+                const canvas = generateAppIconCanvas();
+                if (canvas) {
+                    const appleIcon = document.createElement('link');
+                    appleIcon.rel = 'apple-touch-icon';
+                    appleIcon.href = canvas.toDataURL('image/png');
+                    document.head.appendChild(appleIcon);
+                }
+
+                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                    navigator.serviceWorker.register('./sw.js', { scope: './' })
+                        .then(() => console.log('Service Worker registered successfully'))
+                        .catch(err => console.warn('Service Worker registration notice:', err));
+                }
+            } catch (err) {
+                console.warn('PWA setup skipped:', err);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupPWA();
+            loadSubscriptionState();
+            loadState();
+            ensureCloudSyncState();
+            const linkedFromInvite = applyInviteParamsFromUrl();
+
+            const currencyEl = document.getElementById('currencySelect');
+            if (currencyEl) currencyEl.value = appState.currency;
+
+            const monthPickerEl = document.getElementById('monthPickerInput');
+            if (monthPickerEl && !monthPickerEl.value) {
+                monthPickerEl.value = currentActiveDate.slice(0, 7);
+            }
+
+            resetOrderForm();
+            syncDayUI();
+            renderMonthlyReport();
+            flushCloudSyncQueue(false);
+            if (linkedFromInvite) {
+                showToast(`تم ربط حسابك تلقائياً بالمكتب (${appState.cloudSync.fleetId})`);
+            }
+        });
+
+        window.addEventListener('online', () => {
+            flushCloudSyncQueue(false);
+        });
+    </script>
+</body>
+</html>

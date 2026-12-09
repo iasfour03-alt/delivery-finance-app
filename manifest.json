@@ -1,0 +1,22 @@
+{
+"id": "./index.html",
+"name": "محاسبة الديليفري اليومي",
+"short_name": "ديليفري",
+"description": "تطبيق يومي وشهري لحساب طلبات الديليفري، أجور التوصيل، المشتريات، والنسخ الاحتياطي.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#f8fafc",
+"theme_color": "#0f172a",
+"lang": "ar",
+"dir": "rtl",
+"icons": [
+{
+"src": "icon-512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
+}
